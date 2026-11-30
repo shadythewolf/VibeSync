@@ -11,6 +11,13 @@ import type { ResolvedTheme } from '@renderer/visualizer/types'
 const TAU = Math.PI * 2
 /** Particles this far outside the canvas (CSS px) are recycled. */
 const OFFSCREEN_MARGIN = 24
+/** Live particles allowed at the default amount (the cap before particle amount existed). */
+export const BASE_PARTICLE_CAP = 240
+
+/** Live-particle cap for a particle amount: the original 240 up to 1×, more only above it. */
+export function particleLiveCap(amount: number): number {
+  return Math.round(BASE_PARTICLE_CAP * Math.max(1, amount))
+}
 
 export class ParticleSystem {
   readonly capacity: number

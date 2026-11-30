@@ -119,8 +119,10 @@ export function PresetBar(): ReactElement {
     }
     const res = await api.look.import()
     if (res.ok) {
-      applyImportedLook(res.name, res.look)
-      pushToast({ kind: 'success', title: `Imported ${res.name}`, timeout: 2500 })
+      const added = applyImportedLook(res.name, res.look)
+      if (!added) pushToast({ kind: 'warning', title: `You already have ${MAX_USER_PRESETS} presets`, message: 'Delete one to import another.', timeout: 5000 })
+      else if (added.selected) pushToast({ kind: 'success', title: `Imported ${added.name}`, timeout: 2500 })
+      else pushToast({ kind: 'success', title: `Imported ${added.name}`, message: 'Your unsaved changes were kept. Pick it from the preset list to use it.', timeout: 5000 })
     } else if (!res.canceled) {
       pushToast({ kind: 'error', title: 'Import failed', message: res.error, timeout: 5000 })
     }

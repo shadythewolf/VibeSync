@@ -16,6 +16,7 @@ import {
   selectPreset,
   uniquePresetName,
   validatePresetState,
+  importPreset,
   type PresetState,
   type UserPreset
 } from '../../src/shared/presets'
@@ -162,5 +163,26 @@ describe('validatePresetState', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ id: `user:${i}`, name: `P${i}`, look: cloneLook(DEFAULT_LOOK) }))
     expect(validatePresetState({ activeId: null, user: many }).user).toHaveLength(MAX_USER_PRESETS)
     expect(validatePresetState({ activeId: null, user: [{ id: 'user:x', name: 'Classic', look: {} }] }).user[0].name).toBe('Classic 2')
+  })
+})
+
+describe('importPreset', () => {
+  it('selects the import when the current look is unchanged', () => {
+    const s = state(CLASSIC_PRESET_ID)
+    const look = validateLook({ bars: { barCount: 77 } })
+    const r = importPreset(look, s, 'Night', 'user:i', DEFAULT_LOOK)!
+    expect(r.selected).toBe(true)
+    expect(r.patch.look?.bars.barCount).toBe(77)
+    expect(r.patch.presets.activeId).toBe('user:i')
+  })
+
+  it('keeps unsaved edits: adds the import without switching to it', () => {
+    const s = state(CLASSIC_PRESET_ID, [user('user:a', 'Night')])
+    const edited = validateLook({ bars: { barCount: 30 } })
+    const r = importPreset(validateLook({}), s, 'Night', 'user:i', edited)!
+    expect(r.selected).toBe(false)
+    expect(r.patch.look).toBeUndefined()
+    expect(r.patch.presets.activeId).toBe(CLASSIC_PRESET_ID)
+    expect(r.name).toBe('Night 2')
   })
 })

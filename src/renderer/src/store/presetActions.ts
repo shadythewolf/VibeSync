@@ -6,6 +6,7 @@
 import type { Look } from '@shared/look'
 import {
   deletePreset,
+  importPreset,
   duplicatePreset,
   newPresetId,
   renamePreset,
@@ -55,10 +56,14 @@ export function applyRevertLook(): boolean {
   return apply(revertLook(state().presets))
 }
 
-/** Add an imported look as a new user preset and switch to it. */
-export function applyImportedLook(name: string, look: Look): boolean {
+/**
+ * Add an imported look as a new user preset; switch to it unless the current look has
+ * unsaved edits. Returns null when it could not be added (preset limit).
+ */
+export function applyImportedLook(name: string, look: Look): { name: string; selected: boolean } | null {
   const s = state()
-  const patch = saveAsPreset(look, s.presets, name, newPresetId())
-  if (!patch) return false
-  return apply({ ...patch, look })
+  const result = importPreset(look, s.presets, name, newPresetId(), s.look)
+  if (!result) return null
+  apply(result.patch)
+  return { name: result.name, selected: result.selected }
 }

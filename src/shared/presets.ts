@@ -171,3 +171,23 @@ export function validatePresetState(input: unknown): PresetState {
   const activeId = rawActive !== null && (BUILTIN_IDS.has(rawActive) || ids.has(rawActive)) ? rawActive : null
   return { activeId, user }
 }
+
+/**
+ * Add an imported look as a user preset. It is selected only when the current look has no
+ * unsaved edits; otherwise it is just added, so nothing is discarded without asking.
+ */
+export function importPreset(
+  look: Look,
+  state: PresetState,
+  name: string,
+  id: string,
+  currentLook: Look
+): { patch: PresetPatch; selected: boolean; name: string } | null {
+  const added = saveAsPreset(look, state, name, id)
+  if (!added) return null
+  const finalName = added.presets.user[added.presets.user.length - 1].name
+  if (isLookModified(currentLook, state)) {
+    return { patch: { presets: { activeId: state.activeId, user: added.presets.user } }, selected: false, name: finalName }
+  }
+  return { patch: { look: cloneLook(look), presets: added.presets }, selected: true, name: finalName }
+}

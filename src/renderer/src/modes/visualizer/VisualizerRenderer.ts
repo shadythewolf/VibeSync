@@ -34,7 +34,7 @@ function visualizerView(look: Look): VisualizerSettings {
   return v
 }
 import { computeBarLayout, type BarLayout } from './layout'
-import { ParticleSystem } from './particles'
+import { ParticleSystem, particleLiveCap } from './particles'
 
 /** Bar layer -> glow layer downscale factor. */
 const GLOW_DOWNSCALE = 4
@@ -553,8 +553,9 @@ export class VisualizerRenderer implements ModeRenderer {
     const cx = this.width * 0.5
     const s = this.height / 1080
     const particles = this.particles
+    const liveCap = particleLiveCap(this.particleAmount)
     for (let k = 0; k < toSpawn; k++) {
-      if (particles.isFull) break
+      if (particles.isFull || particles.count >= liveCap) break
       // Walk the bars from a moving cursor and take the next lit one so every band contributes.
       let idx = -1
       for (let step = 0; step < n; step++) {
