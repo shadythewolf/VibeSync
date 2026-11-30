@@ -27,18 +27,25 @@ export interface SettingsState {
 let pending: DeepPartial<Settings> | null = null
 let flushTimer: ReturnType<typeof setTimeout> | null = null
 
-function mergePatch(a: DeepPartial<Settings>, b: DeepPartial<Settings>): DeepPartial<Settings> {
-  const out: Record<string, unknown> = { ...(a as Record<string, unknown>) }
-  for (const key of Object.keys(b) as (keyof Settings)[]) {
-    const bv = (b as Record<string, unknown>)[key]
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function mergeDeep(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...a }
+  for (const key of Object.keys(b)) {
+    const bv = b[key]
     const av = out[key]
-    if (bv && typeof bv === 'object' && av && typeof av === 'object') {
-      out[key] = { ...(av as Record<string, unknown>), ...(bv as Record<string, unknown>) }
-    } else {
-      out[key] = bv
-    }
+    out[key] = isPlainObject(bv) && isPlainObject(av) ? mergeDeep(av, bv) : bv
   }
-  return out as DeepPartial<Settings>
+  return out
+}
+
+/**
+ * Combine two pending patches: objects merge at any depth (look sections are two levels
+ * deep); arrays, primitives and null from `b` replace what `a` had.
+ */
+export function mergePatch(a: DeepPartial<Settings>, b: DeepPartial<Settings>): DeepPartial<Settings> {
+  return mergeDeep(a as Record<string, unknown>, b as Record<string, unknown>) as DeepPartial<Settings>
 }
 
 /** Patch sent to main but not yet acknowledged. Re-applied on top of stale broadcasts. */
