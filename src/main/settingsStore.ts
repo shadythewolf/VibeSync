@@ -55,7 +55,8 @@ class SettingsStore {
         const raw = readFileSync(path, 'utf8')
         const parsed: unknown = JSON.parse(raw)
         this.settings = validateSettings(parsed, DEFAULT_SETTINGS, { isUpgrade: true })
-        this.lastWritten = this.serialize()
+        // What is on disk is the raw file, so a normalised/migrated form differs and gets saved.
+        this.lastWritten = raw
         // Persist the normalised form when the file was hand-edited or from another version.
         if (JSON.stringify(this.settings) !== JSON.stringify(parsed)) this.scheduleSave()
         log('info', 'Settings loaded', path)
