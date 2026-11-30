@@ -14,6 +14,7 @@ import { useSettingsStore } from '@renderer/store/settingsStore'
 import { getTrackPositionMs, useTrackStore } from '@renderer/store/trackStore'
 import { useSpotifyQueueStore } from '@renderer/store/spotifyQueueStore'
 import { useUiStore } from '@renderer/store/uiStore'
+import { upNextSide } from './overlayStyle'
 
 export const IDLE_TEXT = 'Waiting for audio… play some music'
 const SIGNAL_HZ = 3
@@ -106,10 +107,12 @@ function usePlaybackPosition(enabled: boolean): number {
 
 export function VisualizerOverlay(): JSX.Element {
   const uiHidden = useUiStore((s) => s.uiHidden)
-  const showFps = useSettingsStore((s) => s.settings.visualizer.showFps)
-  const showAlbumArt = useSettingsStore((s) => s.settings.visualizer.showAlbumArt)
+  const showFps = useSettingsStore((s) => s.settings.look.overlay.showFps)
+  const showAlbumArt = useSettingsStore((s) => s.settings.look.overlay.showAlbumArt)
   const queue = useSpotifyQueueStore((s) => s.state)
-  const showNextTrack = useSettingsStore((s) => s.settings.spotify.showNextTrack)
+  const showNextTrack = useSettingsStore((s) => s.settings.look.overlay.showNextTrack)
+  const showTrackInfo = useSettingsStore((s) => s.settings.look.overlay.showTrackInfo)
+  const trackPosition = useSettingsStore((s) => s.settings.look.overlay.trackInfoPosition)
   const track = useTrackStore((s) => s.track)
   const hasSignal = useSignal()
   const fps = useFps(showFps)
@@ -122,7 +125,7 @@ export function VisualizerOverlay(): JSX.Element {
   const album = available ? track.album.trim() : ''
   const artworkUrl = showAlbumArt && available ? track.artworkUrl : null
   // With no metadata and no audio there is nothing worth labelling; the idle hint speaks instead.
-  const showTrack = available || hasSignal
+  const showTrack = showTrackInfo && (available || hasSignal)
 
   const artistRef = useRef<HTMLDivElement | null>(null)
   const [artistsWrapped, setArtistsWrapped] = useState(false)
@@ -140,7 +143,7 @@ export function VisualizerOverlay(): JSX.Element {
   }, [artist, showTrack])
 
   const hasNext = showNextTrack && track.available && queue.currentTrackId === track.trackId && !!queue.nextTrack
-  const overlayClass = 'viz-overlay ui-overlay' + (uiHidden ? ' viz-overlay--hidden' : '') + (hasNext ? ' viz-overlay--next' : '')
+  const overlayClass = 'viz-overlay ui-overlay' + (uiHidden ? ' viz-overlay--hidden' : '') + (hasNext ? ' viz-overlay--next viz-overlay--next-' + upNextSide(trackPosition) : '')
 
   return (
     <>
@@ -156,7 +159,7 @@ export function VisualizerOverlay(): JSX.Element {
           </div>
         ) : null}
         {showTrack ? (
-          <div className={'viz-track' + (available ? '' : ' viz-track--unknown') + (artistsWrapped ? ' viz-track--wrapped' : '')} data-testid="viz-track">
+          <div className={'viz-track viz-track--' + trackPosition + (available ? '' : ' viz-track--unknown') + (artistsWrapped ? ' viz-track--wrapped' : '')} data-testid="viz-track">
             {artworkUrl ? <img className="viz-track__art" src={artworkUrl} alt="" draggable={false} /> : null}
             <div className="viz-track__text">
               <FitSingleLine className="viz-track__title" text={title} minFontSize={13} />

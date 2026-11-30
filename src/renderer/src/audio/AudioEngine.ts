@@ -21,7 +21,8 @@
  * base. The default is performance.now() (same base as requestAnimationFrame
  * timestamps); tests inject a fake clock through the constructor.
  */
-import type { AudioSettings, VisualizerSettings } from '@shared/settings'
+import type { AudioSettings } from '@shared/settings'
+import type { LookMotion } from '@shared/look'
 import type { PcmChunk } from '@shared/types'
 import { bandEnergy, computeBandLayout, fillBands, type BandLayout } from './bands'
 import { BeatDetector } from './beat'
@@ -61,7 +62,7 @@ const LEVEL_PEAK_FALL_PER_S = 1.0
 const CLIP_THRESHOLD = 0.99
 const CLIP_HOLD_MS = 400
 
-/** Bar peak markers fall at this many full-scale units per second once the hold expires. */
+/** Fallback peak fall speed (full-scale units per second) when the Look value is unusable. */
 const BAR_PEAK_FALL_PER_S = 1.2
 
 /** Band energies: attack retains this fraction of the gap per 60 fps frame. */
@@ -172,7 +173,8 @@ export class AudioEngine implements IAudioEngine {
   readonly frame: AnalysisFrame
 
   private audio: AudioSettings
-  private visualizer: VisualizerSettings
+  private motion: LookMotion
+  private barCount: number
   private readonly clock: () => number
 
   private sampleRate = DEFAULT_SAMPLE_RATE
@@ -225,9 +227,10 @@ export class AudioEngine implements IAudioEngine {
   constructor(opts: AudioEngineOptions, clock: () => number = defaultClock) {
     this.clock = clock
     this.audio = opts.audio
-    this.visualizer = opts.visualizer
+    this.motion = opts.motion
+    this.barCount = opts.barCount
     const fftSize = sanitizeFftSize(opts.audio.fftSize)
-    const barCount = sanitizeBarCount(opts.visualizer.barCount)
+    const barCount = sanitizeBarCount(opts.barCount)
     this.fft = new FFT(fftSize)
     this.fftInput = new Float32Array(fftSize)
     this.mags = new Float32Array(fftSize >> 1)
@@ -462,14 +465,15 @@ export class AudioEngine implements IAudioEngine {
     // --- bar smoothing, decay and peak hold -----------------------------------
     const bars = frame.bars
     const peaks = frame.peaks
-    const smoothing = Number.isFinite(audio.smoothing) ? Math.min(0.99, Math.max(0, audio.smoothing)) : 0.6
+    const motion = this.motion
+    const smoothing = Number.isFinite(motion.smoothing) ? Math.min(0.99, Math.max(0, motion.smoothing)) : 0.6
     const keep = smoothing * 0.6
     const rise = 1 - Math.pow(keep, dt60)
-    const decay = Number.isFinite(audio.decay) && audio.decay > 0 ? audio.decay : 0.22
+    const decay = Number.isFinite(motion.decay) && motion.decay > 0 ? motion.decay : 0.22
     const fall = decay * dt60
-    const peakHold = audio.peakHold
-    const holdMs = Number.isFinite(audio.peakHoldMs) && audio.peakHoldMs >= 0 ? audio.peakHoldMs : 0
-    const peakFall = BAR_PEAK_FALL_PER_S * dt
+    const peakHold = motion.peakHold
+    const holdMs = Number.isFinite(motion.peakHoldMs) && motion.peakHoldMs >= 0 ? motion.peakHoldMs : 0
+    const peakFall = (Number.isFinite(motion.peakFallSpeed) && motion.peakFallSpeed > 0 ? motion.peakFallSpeed : BAR_PEAK_FALL_PER_S) * dt
     const peakTimes = this.peakTimes
     for (let i = 0; i < bars.length; i++) {
       const t = targets[i]
@@ -562,12 +566,13 @@ export class AudioEngine implements IAudioEngine {
   // ---------------------------------------------------------------------------
 
   applySettings(opts: AudioEngineOptions): void {
-    if (this.disposed || !opts || !opts.audio || !opts.visualizer) return
-    const prevBars = sanitizeBarCount(this.visualizer.barCount)
+    if (this.disposed || !opts || !opts.audio || !opts.motion) return
+    const prevBars = sanitizeBarCount(this.barCount)
     const prevFft = sanitizeFftSize(this.audio.fftSize)
     this.audio = opts.audio
-    this.visualizer = opts.visualizer
-    const nextBars = sanitizeBarCount(opts.visualizer.barCount)
+    this.motion = opts.motion
+    this.barCount = opts.barCount
+    const nextBars = sanitizeBarCount(opts.barCount)
     const nextFft = sanitizeFftSize(opts.audio.fftSize)
     if (nextBars !== prevBars || nextFft !== prevFft) this.relayout(true)
   }
@@ -673,7 +678,7 @@ export class AudioEngine implements IAudioEngine {
   /** Rebuild FFT / band layout after a barCount, fftSize or sampleRate change. */
   private relayout(resetPeaks: boolean): void {
     const fftSize = sanitizeFftSize(this.audio.fftSize)
-    const barCount = sanitizeBarCount(this.visualizer.barCount)
+    const barCount = sanitizeBarCount(this.barCount)
     const frame = this.frame
     if (fftSize !== this.fft.size) {
       this.fft = new FFT(fftSize)

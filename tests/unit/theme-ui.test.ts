@@ -4,7 +4,7 @@ import { readableAlbumArtAccent, themeCssVars } from '../../src/renderer/src/uti
 import { hexToRgb, luminance, paletteFor, resolveTheme, resolveThemeImmediate } from '../../src/renderer/src/visualizer/theme'
 
 describe('album artwork palette placement', () => {
-  const colors = { ...DEFAULT_SETTINGS.colors, mode: 'albumArt' as const }
+  const colors = { colors: { ...DEFAULT_SETTINGS.look.colors, mode: 'albumArt' as const }, effects: DEFAULT_SETTINGS.look.effects }
 
   it('orders colours by brightness independently of extraction order', () => {
     const greyFirst = resolveThemeImmediate(colors, ['#909090', '#F09080'])
@@ -84,8 +84,8 @@ describe('album artwork palette placement', () => {
 describe('album artwork menu contrast', () => {
   it('uses a neutral palette while album artwork is unavailable', () => {
     const settings = cloneSettings(DEFAULT_SETTINGS)
-    settings.colors.mode = 'albumArt'
-    expect(themeCssVars(settings.colors)['--theme-gradient']).toBe('linear-gradient(90deg, #D1D5DB 0.00%, #9CA3AF 100.00%)')
+    settings.look.colors.mode = 'albumArt'
+    expect(themeCssVars(settings.look)['--theme-gradient']).toBe('linear-gradient(90deg, #D1D5DB 0.00%, #9CA3AF 100.00%)')
   })
   it('brightens dark album colours enough for menu text and controls', () => {
     const adjusted = readableAlbumArtAccent('#07152A')
@@ -98,14 +98,26 @@ describe('album artwork menu contrast', () => {
 
   it('only adjusts the CSS palette in Album Art mode', () => {
     const settings = cloneSettings(DEFAULT_SETTINGS)
-    settings.colors.mode = 'albumArt'
-    const albumVars = themeCssVars(settings.colors, ['#07152A', '#182038'])
+    settings.look.colors.mode = 'albumArt'
+    const albumVars = themeCssVars(settings.look, ['#07152A', '#182038'])
     expect(albumVars['--accent']).not.toBe('#07152A')
     expect(albumVars['--theme-gradient']).not.toContain('#07152A')
 
-    settings.colors.mode = 'custom'
-    settings.colors.primary = '#07152A'
-    const customVars = themeCssVars(settings.colors)
+    settings.look = { ...settings.look, colors: { ...settings.look.colors, mode: 'custom', customStops: ['#07152A', '#B44CFF'] } }
+    const customVars = themeCssVars(settings.look)
     expect(customVars['--accent']).toBe('#07152A')
+  })
+})
+
+describe('custom colours', () => {
+  it('custom mode uses all custom stops', () => {
+    const theme = resolveThemeImmediate({
+      colors: { mode: 'custom', customStops: ['#FF0000', '#00FF00', '#0000FF'], backgroundIntensity: 0 },
+      effects: DEFAULT_SETTINGS.look.effects
+    })
+    expect(theme.stops).toHaveLength(3)
+    expect(theme.stops[0]).toBe('#FF0000')
+    expect(theme.primary).toBe('#FF0000')
+    expect(theme.secondary).toBe('#0000FF')
   })
 })

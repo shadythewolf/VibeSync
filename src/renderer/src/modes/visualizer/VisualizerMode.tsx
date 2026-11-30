@@ -7,6 +7,7 @@ import { Lyrics, useLyricsStore } from '@renderer/components/Lyrics'
 import { useSettingsStore } from '@renderer/store/settingsStore'
 import { ModeCanvas } from '@renderer/visualizer/ModeCanvas'
 import { VisualizerOverlay } from './VisualizerOverlay'
+import { overlayCssVars } from './overlayStyle'
 import { VisualizerRenderer } from './VisualizerRenderer'
 import './visualizer.css'
 
@@ -14,10 +15,12 @@ import './visualizer.css'
 const createRenderer = (): VisualizerRenderer => new VisualizerRenderer()
 
 export function VisualizerMode(): JSX.Element {
-  const lyrics = useSettingsStore(s => s.settings.lyrics)
+  const lyrics = useSettingsStore(s => s.settings.look.lyrics)
+  const overlay = useSettingsStore(s => s.settings.look.overlay)
+  const fontSize = lyrics.fontSize * overlay.uiScale
   const hasLyrics = useLyricsStore(s => s.state.lines.length > 0)
   return (
-    <div className={`viz${lyrics.enabled && hasLyrics ? " viz--lyrics" : ""}`} style={{ "--lyrics-height": `${Math.round(lyrics.fontSize * (lyrics.showContext ? 4.1 : 1.6) + lyrics.lineGap * (lyrics.showContext ? 2 : 0) + 20)}px` } as React.CSSProperties} data-testid="mode-visualizer">
+    <div className={`viz${lyrics.enabled && hasLyrics ? " viz--lyrics" : ""}`} data-overlay-font={overlay.font} style={{ ...overlayCssVars(overlay), "--lyrics-height": `${Math.round(fontSize * (lyrics.showContext ? 4.1 : 1.6) + lyrics.lineGap * (lyrics.showContext ? 2 : 0) + 20)}px` } as React.CSSProperties} data-testid="mode-visualizer">
       <ModeCanvas create={createRenderer} className="viz__canvas" />
       <VisualizerOverlay />
       <Lyrics />

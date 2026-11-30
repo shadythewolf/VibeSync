@@ -27,7 +27,7 @@ function makeHarness(mutate?: (s: Settings) => void): Harness {
   let t = 1000
   const settings = cloneSettings(DEFAULT_SETTINGS)
   mutate?.(settings)
-  const engine = new AudioEngine({ audio: settings.audio, visualizer: settings.visualizer }, () => t)
+  const engine = new AudioEngine({ audio: settings.audio, motion: settings.look.motion, barCount: settings.look.bars.barCount }, () => t)
   const phases = new Map<number, number>()
   const push = (tones: Tone[], frames = CHUNK_FRAMES, channels = 2): void => {
     const samples = new Float32Array(frames * channels)
@@ -71,7 +71,7 @@ describe('AudioEngine', () => {
   it('starts idle with correctly sized, zeroed arrays', () => {
     const { engine } = makeHarness()
     const f = engine.frame
-    expect(f.bars.length).toBe(DEFAULT_SETTINGS.visualizer.barCount)
+    expect(f.bars.length).toBe(DEFAULT_SETTINGS.look.bars.barCount)
     expect(f.peaks.length).toBe(f.bars.length)
     expect(f.barFrequencies.length).toBe(f.bars.length)
     expect(f.spectrum.length).toBe(DEFAULT_SETTINGS.audio.fftSize / 2)
@@ -141,10 +141,24 @@ describe('AudioEngine', () => {
     expect(held).toBeGreaterThan(0)
 
     const s2 = cloneSettings(h.settings)
-    s2.audio.peakHold = false
-    h.engine.applySettings({ audio: s2.audio, visualizer: s2.visualizer })
+    s2.look.motion.peakHold = false
+    h.engine.applySettings({ audio: s2.audio, motion: s2.look.motion, barCount: s2.look.bars.barCount })
     h.run([{ hz: 100, amp: 0.05 }], 2)
     for (let i = 0; i < f.bars.length; i++) expect(f.peaks[i]).toBe(f.bars[i])
+  })
+
+  it('peakFallSpeed controls how fast peak markers fall', () => {
+    const peakAfterSilence = (speed: number): number => {
+      const h = makeHarness((s) => {
+        s.look.motion.peakHoldMs = 0
+        s.look.motion.peakFallSpeed = speed
+      })
+      h.run([{ hz: 100, amp: 0.8 }], 30)
+      const i = nearestBar(h.engine.frame.barFrequencies, 100)
+      h.run(null, 30)
+      return h.engine.frame.peaks[i]
+    }
+    expect(peakAfterSilence(4)).toBeLessThan(peakAfterSilence(0.2))
   })
 
   it('fills the waveforms with the latest samples (mono duplicates L/R)', () => {
@@ -192,7 +206,7 @@ describe('AudioEngine', () => {
     for (let i = 0; i < f.bars.length; i++) {
       if (before[i] > 0.05) {
         expect(f.bars[i]).toBeLessThan(before[i])
-        expect(f.bars[i]).toBeCloseTo(Math.max(0, before[i] - DEFAULT_SETTINGS.audio.decay), 2)
+        expect(f.bars[i]).toBeCloseTo(Math.max(0, before[i] - DEFAULT_SETTINGS.look.motion.decay), 2)
       }
     }
     h.run(null, 60) // one more second of silence
@@ -233,9 +247,9 @@ describe('AudioEngine', () => {
 
     // Same sizes, different values -> same arrays, no reset of the audio buffer.
     const s1 = cloneSettings(h.settings)
-    s1.audio.smoothing = 0.1
+    s1.look.motion.smoothing = 0.1
     s1.audio.sensitivity = 2
-    h.engine.applySettings({ audio: s1.audio, visualizer: s1.visualizer })
+    h.engine.applySettings({ audio: s1.audio, motion: s1.look.motion, barCount: s1.look.bars.barCount })
     expect(f.bars).toBe(bars)
     expect(f.spectrum).toBe(spectrum)
     h.engine.update(h.now() + 1)
@@ -243,8 +257,8 @@ describe('AudioEngine', () => {
 
     // barCount change -> bars/peaks/barFrequencies reallocated, peaks reset.
     const s2 = cloneSettings(s1)
-    s2.visualizer.barCount = 32
-    h.engine.applySettings({ audio: s2.audio, visualizer: s2.visualizer })
+    s2.look.bars.barCount = 32
+    h.engine.applySettings({ audio: s2.audio, motion: s2.look.motion, barCount: s2.look.bars.barCount })
     expect(f.bars).not.toBe(bars)
     expect(f.bars.length).toBe(32)
     expect(f.peaks.length).toBe(32)
@@ -255,7 +269,7 @@ describe('AudioEngine', () => {
     // fftSize change -> spectrum reallocated, binHz updated.
     const s3 = cloneSettings(s2)
     s3.audio.fftSize = 2048
-    h.engine.applySettings({ audio: s3.audio, visualizer: s3.visualizer })
+    h.engine.applySettings({ audio: s3.audio, motion: s3.look.motion, barCount: s3.look.bars.barCount })
     expect(f.spectrum).not.toBe(spectrum)
     expect(f.spectrum.length).toBe(1024)
     expect(f.binHz).toBeCloseTo(SAMPLE_RATE / 2048, 6)

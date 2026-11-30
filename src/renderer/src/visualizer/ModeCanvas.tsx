@@ -62,7 +62,7 @@ export function ModeCanvas({ create, className, style, opaque = true, maxDpr = 2
       width: 0,
       height: 0,
       dpr: 1,
-      theme: resolveTheme(getSettings().colors, useTrackStore.getState().artworkPalette),
+      theme: resolveTheme(getSettings().look, useTrackStore.getState().artworkPalette),
       settings: getSettings(),
       track: useTrackStore.getState().track,
       artwork: null,
@@ -111,9 +111,9 @@ export function ModeCanvas({ create, className, style, opaque = true, maxDpr = 2
       const settings = getSettings()
       const ts = useTrackStore.getState()
       dc.settings = settings
-      dc.theme = resolveTheme(settings.colors, ts.artworkPalette, frame.time)
+      dc.theme = resolveTheme(settings.look, ts.artworkPalette, frame.time)
       dc.track = ts.track
-      dc.artwork = settings.visualizer.showAlbumArt ? ts.artwork : null
+      dc.artwork = settings.look.overlay.showAlbumArt ? ts.artwork : null
       // Date.now() is cheap but keep it to ~10 Hz for position interpolation.
       if (frame.time - lastPosNow > 100) {
         lastPosNow = frame.time

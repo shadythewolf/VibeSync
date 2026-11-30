@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
-import type { CloseBehavior, FullscreenBehavior } from '@shared/settings'
+import { FPS_LIMITS, type CloseBehavior, type FpsLimit, type FullscreenBehavior } from '@shared/settings'
 import { Button } from '@renderer/components/ui/Button'
+import { SegmentedControl } from '@renderer/components/ui/SegmentedControl'
 import { Select } from '@renderer/components/ui/Select'
 import { Toggle } from '@renderer/components/ui/Toggle'
 import { useSettingsStore } from '@renderer/store/settingsStore'
@@ -13,6 +14,8 @@ const CLOSE_OPTIONS: { value: CloseBehavior; label: string }[] = [
   { value: 'quit', label: 'Quit VibeSync' },
   { value: 'tray', label: 'Keep running in the tray' }
 ]
+
+const FPS_LABEL: Record<FpsLimit, string> = { 30: '30', 60: '60', 120: '120', 0: 'Unlimited' }
 
 const FULLSCREEN_OPTIONS: { value: FullscreenBehavior; label: string }[] = [
   { value: 'remember', label: 'Remember last state' },
@@ -100,13 +103,6 @@ export function GeneralTab(): ReactElement {
             onChange={(v) => update({ general: { closeBehavior: v } })}
           />
         </SettingRow>
-        <SettingRow
-          label="Auto-hide overlay"
-          description="Hide the title bar and overlays after 3 seconds without mouse movement in Visualizer mode and in fullscreen."
-          htmlFor="general-autoHideUi"
-        >
-          <Toggle id="general-autoHideUi" checked={general.autoHideUi} onChange={(v) => update({ general: { autoHideUi: v } })} data-testid="setting-autoHideUi" />
-        </SettingRow>
       </SettingsGroup>
 
       <SettingsGroup title="Rendering">
@@ -124,6 +120,16 @@ export function GeneralTab(): ReactElement {
             checked={general.hardwareAcceleration}
             onChange={(v) => update({ general: { hardwareAcceleration: v } })}
             data-testid="setting-hardwareAcceleration"
+          />
+        </SettingRow>
+        <SettingRow label="FPS limit" description="Cap the render loop. Unlimited follows your display refresh rate." stack>
+          <SegmentedControl<FpsLimit>
+            label="FPS limit"
+            value={general.fpsLimit}
+            options={FPS_LIMITS.map((f) => ({ value: f, label: FPS_LABEL[f], 'data-testid': `setting-fpsLimit-${f}` }))}
+            onChange={(v) => update({ general: { fpsLimit: v } })}
+            block
+            accent
           />
         </SettingRow>
         {info && !info.hardwareAcceleration ? (
@@ -156,10 +162,10 @@ export function GeneralTab(): ReactElement {
       </SettingsGroup>
 
       <SettingsGroup title="Danger zone">
-        <SettingRow label="Reset all settings" description="Restores every option - audio, visuals, colours and shortcuts - to the defaults." stack={confirmReset}>
+        <SettingRow label="Reset all settings" description="Restores app settings and the Classic look. Your saved presets are kept." stack={confirmReset}>
           {confirmReset ? (
             <div className="confirm" role="alertdialog" aria-label="Confirm reset">
-              <span className="confirm__text">Reset everything to defaults? This cannot be undone.</span>
+              <span className="confirm__text">Reset settings and the look to defaults? Your saved presets stay.</span>
               <span className="confirm__actions">
                 <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)} disabled={resetting}>
                   Cancel

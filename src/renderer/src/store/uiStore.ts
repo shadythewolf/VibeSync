@@ -7,8 +7,10 @@ import type { VisualMode } from '@shared/settings'
 import type { WindowState } from '@shared/types'
 import { useSettingsStore } from './settingsStore'
 
-export type SettingsTab = 'general' | 'audio' | 'visualizer' | 'colors' | 'spotify' | 'shortcuts' | 'about'
-export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'audio', 'visualizer', 'colors', 'spotify', 'shortcuts', 'about']
+export type SettingsTab = 'look' | 'general' | 'audio' | 'spotify' | 'shortcuts' | 'about'
+export const SETTINGS_TABS: readonly SettingsTab[] = ['look', 'general', 'audio', 'spotify', 'shortcuts', 'about']
+export type LookSection = 'bars' | 'colors' | 'effects' | 'motion' | 'overlay' | 'lyrics'
+export const LOOK_SECTIONS: readonly LookSection[] = ['bars', 'colors', 'effects', 'motion', 'overlay', 'lyrics']
 
 export interface Toast {
   id: number
@@ -24,6 +26,8 @@ export interface UiState {
   setMode: (mode: VisualMode) => void
   settingsOpen: boolean
   settingsTab: SettingsTab
+  lookSection: LookSection
+  setLookSection: (section: LookSection) => void
   openSettings: (tab?: SettingsTab) => void
   closeSettings: () => void
   toggleSettings: () => void
@@ -59,7 +63,9 @@ export const useUiStore = create<UiState>((set, get) => ({
     useSettingsStore.getState().setMode(mode)
   },
   settingsOpen: false,
-  settingsTab: 'general',
+  settingsTab: 'look',
+  lookSection: 'bars',
+  setLookSection: (lookSection) => set({ lookSection }),
   openSettings: (tab) => set({ settingsOpen: true, settingsTab: tab ?? get().settingsTab }),
   closeSettings: () => set({ settingsOpen: false }),
   toggleSettings: () => set({ settingsOpen: !get().settingsOpen }),

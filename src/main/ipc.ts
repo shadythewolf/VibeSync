@@ -5,7 +5,7 @@
  * sandboxed but a compromised page must not be able to open arbitrary URLs, write
  * arbitrary settings or crash the main process with a malformed argument.
  */
-import { app, BrowserWindow, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { existsSync, mkdirSync } from 'node:fs'
 import * as os from 'node:os'
 import { IPC } from '../shared/ipc'
@@ -14,6 +14,9 @@ import type { AppInfo, BrowserCaptureReport, LogLevel } from '../shared/types'
 import type { AudioService } from './audioService'
 import { getBridgeSetupStatus, installBridge } from './bridgeInstaller'
 import { isErrorCode } from './errors'
+import { NOT_A_LOOK, readLookFile, writeLookFile } from './lookFiles'
+import { cleanPresetName, validateLook } from '../shared/look'
+import type { LookFileResult, LookImportResult } from '../shared/ipc'
 import { getLogDir, getLogPath, log } from './logger'
 import type { MetadataService } from './metadataService'
 import type { LyricsService } from './lyricsService'
@@ -163,6 +166,38 @@ export function registerIpc(services: IpcServices): void {
   ipcMain.handle(IPC.settingsReset, (event) => {
     requireTrusted(event, IPC.settingsReset)
     return settingsStore.reset()
+  })
+
+  // ----- look presets (import / export) --------------------------------------
+  const LOOK_FILTERS = [{ name: 'VibeSync look', extensions: ['json'] }]
+  ipcMain.handle(IPC.lookExport, async (event, name: unknown, look: unknown): Promise<LookFileResult> => {
+    requireTrusted(event, IPC.lookExport)
+    const clean = cleanPresetName(name) ?? 'My look'
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const options = {
+      title: 'Export look',
+      defaultPath: `${clean.replace(/[\\/:*?"<>|]/g, '_')}.vibesync-look.json`,
+      filters: LOOK_FILTERS
+    }
+    const res = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options)
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true }
+    try {
+      await writeLookFile(res.filePath, clean, validateLook(look))
+      return { ok: true }
+    } catch (err) {
+      log('warn', 'Look export failed', err)
+      return { ok: false, error: 'The look could not be saved to that location.' }
+    }
+  })
+  ipcMain.handle(IPC.lookImport, async (event): Promise<LookImportResult> => {
+    requireTrusted(event, IPC.lookImport)
+    const parent = BrowserWindow.fromWebContents(event.sender)
+    const options = { title: 'Import look', properties: ['openFile' as const], filters: LOOK_FILTERS }
+    const res = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
+    if (res.canceled || res.filePaths.length === 0) return { ok: false, canceled: true }
+    const result = await readLookFile(res.filePaths[0])
+    if (!result.ok && !result.canceled && result.error === NOT_A_LOOK) log('info', 'Rejected look import', res.filePaths[0])
+    return result
   })
 
   // ----- audio -------------------------------------------------------------

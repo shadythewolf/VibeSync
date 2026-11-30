@@ -113,7 +113,7 @@ describe('lyrics provider coordination', () => {
     f.service.stop()
   })
   it('makes no lyrics requests when disabled and expires a stale bridge connection', async () => {
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher)
     const f = fixture(false)
     f.metadata.setBridgeTrack(currentTrack())
@@ -141,7 +141,7 @@ describe('bridge playback authority', () => {
     f.service.stop()
   })
   it('works with lyrics disabled and rejects invalid and legacy metadata', () => {
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const f = fixture()
     f.metadata.setBridgeTrack(null)
     f.receive(playbackPacket())
@@ -154,7 +154,7 @@ describe('bridge playback authority', () => {
     f.service.stop()
   })
   it('restarts the connection when playback snapshots stop despite transport pongs', async () => {
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const f = fixture()
     f.metadata.setBridgeTrack(null)
     f.receive(playbackPacket())
@@ -181,7 +181,7 @@ describe('bridge playback authority', () => {
     let finish: (v: unknown) => void = () => {}
     const fetcher = vi.fn(() => new Promise(resolve => { finish = resolve }))
     vi.stubGlobal('fetch',fetcher)
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const f = fixture()
     f.metadata.setBridgeTrack(null)
     const artworkUrl = 'https://i.scdn.co/image/test'
@@ -201,7 +201,7 @@ describe('bridge playback authority', () => {
     const fetcher = vi.fn().mockRejectedValueOnce(Error('offline'))
       .mockResolvedValue({ok:true,headers:{get:()=> 'image/png'},arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer})
     vi.stubGlobal('fetch',fetcher)
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const f = fixture()
     f.metadata.setBridgeTrack(null)
     const native = {...UNKNOWN_TRACK,available:true,title:'Bridge song',artist:'First',artworkKey:'abcd1234',artworkUrl:'data:image/png;base64,bmF0aXZl'}
@@ -226,7 +226,7 @@ describe('bridge playback authority', () => {
   it('does not apply late artwork to another song or after disconnect', async () => {
     let finish: (v: unknown) => void = () => {}
     vi.stubGlobal('fetch',vi.fn(() => new Promise(resolve => { finish = resolve })))
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const f = fixture()
     f.metadata.setBridgeTrack(null)
     f.receive(playbackPacket('b'.repeat(22),{artworkUrl:'https://i.scdn.co/image/test'}))
@@ -243,7 +243,7 @@ describe('bridge playback authority', () => {
 const queuePacket = (title = 'Next song', extra = {}) => ({ type:'queue',available:true,trackId:'b'.repeat(22),nextTrack:{trackId:'c'.repeat(22),title,artists:['One','Two','Three'],album:'Next album',...extra} })
 describe('local bridge queue', () => {
   it('updates Up Next and reordered queues with every artist even when lyrics are disabled', () => {
-    mocks.settings.lyrics.enabled=false
+    mocks.settings.look.lyrics.enabled=false
     const f=fixture()
     f.receive(playbackPacket())
     f.receive(queuePacket())
@@ -255,7 +255,7 @@ describe('local bridge queue', () => {
     f.service.stop()
   })
   it('preserves the toggle and suppresses artwork downloads while Up Next is disabled', async () => {
-    mocks.settings.lyrics.enabled=false;mocks.settings.spotify.showNextTrack=false
+    mocks.settings.look.lyrics.enabled=false;mocks.settings.look.overlay.showNextTrack=false
     const fetcher=vi.fn().mockResolvedValue({ok:true,headers:{get:()=> 'image/png'},arrayBuffer:async()=>new Uint8Array([1]).buffer})
     vi.stubGlobal('fetch',fetcher)
     const f=fixture()
@@ -263,14 +263,14 @@ describe('local bridge queue', () => {
     expect(f.service.getQueue().nextTrack).toBeNull()
     expect(fetcher).not.toHaveBeenCalled()
     const prev=structuredClone(mocks.settings)
-    mocks.settings.spotify.showNextTrack=true
+    mocks.settings.look.overlay.showNextTrack=true
     mocks.settingsChanged(mocks.settings,prev)
     await vi.advanceTimersByTimeAsync(0)
     expect(f.service.getQueue().nextTrack).toMatchObject({title:'Next song',artworkUrl:'data:image/png;base64,AQ=='})
     f.service.stop()
   })
   it('expires stale queues independently of current playback', async () => {
-    mocks.settings.lyrics.enabled=false
+    mocks.settings.look.lyrics.enabled=false
     const f=fixture()
     f.receive(playbackPacket());f.receive(queuePacket())
     await vi.advanceTimersByTimeAsync(9000)
@@ -282,7 +282,7 @@ describe('local bridge queue', () => {
     f.service.stop()
   })
   it.each(['unavailable','close'])('clears Up Next on %s', action => {
-    mocks.settings.lyrics.enabled=false
+    mocks.settings.look.lyrics.enabled=false
     const f=fixture();f.receive(playbackPacket());f.receive(queuePacket())
     if(action==='close')f.socket.emit('close',1000)
     else f.receive({type:'queue',available:false})
@@ -290,7 +290,7 @@ describe('local bridge queue', () => {
     f.service.stop()
   })
   it('does not attach a late cover to a reordered or cleared queue', async () => {
-    mocks.settings.lyrics.enabled=false
+    mocks.settings.look.lyrics.enabled=false
     let finish: (v: any)=>void=()=>{}
     const fetcher=vi.fn(()=>new Promise(resolve=>{finish=resolve}))
     vi.stubGlobal('fetch',fetcher)
@@ -304,7 +304,7 @@ describe('local bridge queue', () => {
     f.service.stop()
   })
   it('shares the artwork cache between playback and Up Next', async () => {
-    mocks.settings.lyrics.enabled=false
+    mocks.settings.look.lyrics.enabled=false
     const fetcher=vi.fn().mockResolvedValue({ok:true,headers:{get:()=> 'image/png'},arrayBuffer:async()=>new Uint8Array([1]).buffer})
     vi.stubGlobal('fetch',fetcher)
     const f=fixture(),artworkUrl='https://i.scdn.co/image/shared'
@@ -347,7 +347,7 @@ describe('bridge version detection',()=>{
 
 describe('application-driven bridge refresh',()=>{
  it('requests fresh local snapshots even when lyrics are off',async()=>{
-  mocks.settings.lyrics.enabled=false
+  mocks.settings.look.lyrics.enabled=false
   const f=fixture()
   await vi.advanceTimersByTimeAsync(5000)
   expect(mocks.sent.filter(packet=>packet.type==='refresh')).toHaveLength(5)
@@ -357,7 +357,7 @@ describe('application-driven bridge refresh',()=>{
   expect(mocks.sent).toHaveLength(count)
  })
  it('restarts a bridge that announces playback but never sends a snapshot',async()=>{
-  mocks.settings.lyrics.enabled=false
+  mocks.settings.look.lyrics.enabled=false
   const f=fixture()
   f.receive({type:'hello',version:'2.0.1',capabilities:['playback','queue','lyrics','refresh']})
   await vi.advanceTimersByTimeAsync(15000)

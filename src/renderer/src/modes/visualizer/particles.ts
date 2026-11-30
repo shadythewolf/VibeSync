@@ -11,6 +11,29 @@ import type { ResolvedTheme } from '@renderer/visualizer/types'
 const TAU = Math.PI * 2
 /** Particles this far outside the canvas (CSS px) are recycled. */
 const OFFSCREEN_MARGIN = 24
+/** Live particles allowed at the default amount (the cap before particle amount existed). */
+export const BASE_PARTICLE_CAP = 240
+
+/** Live-particle cap for a particle amount: the original 240 up to 1×, more only above it. */
+export function particleLiveCap(amount: number): number {
+  return Math.round(BASE_PARTICLE_CAP * Math.max(1, amount))
+}
+
+/** Most queued trickle particles at 1× (keeps a hitch from releasing a backlog). */
+const TRICKLE_BACKLOG = 6
+
+/**
+ * How many particles to spawn this frame. `burst` (beat) and the steady `rate` (per second)
+ * are scaled by `amount` before rounding; the fraction carries over in `acc`, so the amount
+ * slider is smooth. At 1× this matches the original behaviour exactly.
+ */
+export function particleBudget(acc: number, burst: number, rate: number, dt: number, amount: number): { count: number; acc: number } {
+  const a = Math.max(0, amount)
+  const trickle = Math.min(acc + rate * dt * a, TRICKLE_BACKLOG * Math.max(1, a))
+  const total = trickle + burst * a
+  const count = Math.floor(total + 1e-9)
+  return { count, acc: Math.max(0, total - count) }
+}
 
 export class ParticleSystem {
   readonly capacity: number

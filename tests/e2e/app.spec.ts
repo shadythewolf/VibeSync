@@ -17,6 +17,7 @@ import {
   expect,
   isFullScreen,
   launchVibeDeck,
+  openLookSection,
   openSettingsTab,
   readSettingsFile,
   test,
@@ -131,7 +132,7 @@ test.describe('VibeSync desktop app', () => {
 
       await expect(page.getByTestId('app-root')).toHaveAttribute('data-mode', 'visualizer')
 
-      await openSettingsTab(page, 'visualizer')
+      await openLookSection(page, 'bars')
       const slider = page.getByTestId('setting-barCount')
       await expect(slider).toBeVisible()
       const initial = Number(await slider.inputValue())
@@ -144,16 +145,17 @@ test.describe('VibeSync desktop app', () => {
       for (let i = 0; i < 4; i++) await slider.press('ArrowLeft')
       await expect(slider).toHaveValue(String(target))
 
+      await page.getByTestId('look-section-overlay').click()
       const fps = page.getByTestId('setting-showFps')
       await expect(fps).not.toBeChecked()
       await fps.check()
       await expect(fps).toBeChecked()
 
       // The renderer debounces (80 ms) and the main process saves atomically (150 ms).
-      await expect.poll(() => readSettingsFile(userDataDir)?.visualizer.barCount, {
+      await expect.poll(() => readSettingsFile(userDataDir)?.look.bars.barCount, {
         message: 'barCount should reach settings.json'
       }).toBe(target)
-      await expect.poll(() => readSettingsFile(userDataDir)?.visualizer.showFps).toBe(true)
+      await expect.poll(() => readSettingsFile(userDataDir)?.look.overlay.showFps).toBe(true)
       await expect.poll(() => readSettingsFile(userDataDir)?.general.lastMode).toBe('visualizer')
     } finally {
       await first.close()
@@ -166,16 +168,75 @@ test.describe('VibeSync desktop app', () => {
       await expect(page.getByTestId('first-run-dialog')).toHaveCount(0)
       await expect(page.getByTestId('app-root')).toHaveAttribute('data-mode', 'visualizer')
 
-      await openSettingsTab(page, 'visualizer')
+      await openLookSection(page, 'bars')
       await expect(page.getByTestId('setting-barCount')).toHaveValue(String(target))
+      await page.getByTestId('look-section-overlay').click()
       await expect(page.getByTestId('setting-showFps')).toBeChecked()
 
       const onDisk = readSettingsFile(userDataDir)
-      expect(onDisk?.visualizer.barCount).toBe(target)
+      expect(onDisk?.look.bars.barCount).toBe(target)
       expect(onDisk?.general.lastMode).toBe('visualizer')
     } finally {
       await second.close()
     }
+  })
+
+  test('a saved preset persists and stays selected across a restart', async ({}, testInfo) => {
+    test.slow() // two full launches
+    const userDataDir = userDataDirFor(testInfo)
+    let target = 0
+
+    const first = await launchVibeDeck(userDataDir)
+    try {
+      const { page } = first
+      await completeFirstRun(page)
+      await openLookSection(page, 'bars')
+      const select = page.getByTestId('preset-select')
+      await expect(select).toHaveValue('builtin:classic')
+      await expect(page.getByTestId('preset-modified')).toHaveCount(0)
+
+      await page.getByTestId('preset-save-as').click()
+      await page.getByTestId('preset-name-input').fill('E2E')
+      await page.getByTestId('preset-name-input').press('Enter')
+      await expect(select.locator('option:checked')).toHaveText('E2E')
+
+      const slider = page.getByTestId('setting-barCount')
+      target = Number(await slider.inputValue()) + 3
+      for (let i = 0; i < 3; i++) await slider.press('ArrowRight')
+      await expect(page.getByTestId('preset-modified')).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('look-tab.png') })
+      await page.getByTestId('preset-save').click()
+      await expect(page.getByTestId('preset-modified')).toHaveCount(0)
+
+      await expect.poll(() => readSettingsFile(userDataDir)?.presets.user.find((p) => p.name === 'E2E')?.look.bars.barCount).toBe(target)
+    } finally {
+      await first.close()
+    }
+
+    const second = await launchVibeDeck(userDataDir)
+    try {
+      const { page } = second
+      await openLookSection(page, 'bars')
+      await expect(page.getByTestId('preset-select').locator('option:checked')).toHaveText('E2E')
+      await expect(page.getByTestId('preset-modified')).toHaveCount(0)
+      await expect(page.getByTestId('setting-barCount')).toHaveValue(String(target))
+    } finally {
+      await second.close()
+    }
+  })
+
+  test('P cycles presets', async ({ vibedeck }, testInfo) => {
+    const { page } = vibedeck
+    await completeFirstRun(page)
+    await page.getByTestId('app-root').click({ position: { x: 20, y: 200 } })
+    await page.keyboard.press('P')
+    await openSettingsTab(page, 'look')
+    await expect(page.getByTestId('preset-select')).toHaveValue('builtin:minimal')
+    // Overlay options from a preset that moves the song details to the centre.
+    await page.keyboard.press('Escape')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('P')
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: testInfo.outputPath('cover-preset.png') })
   })
 
   test('audio status badge reports a valid capture state', async ({ vibedeck }, testInfo) => {

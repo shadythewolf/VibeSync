@@ -15,7 +15,8 @@ import type { IFrameScheduler } from '../visualizer/types'
 
 export const audioEngine: IAudioEngine = new AudioEngine({
   audio: DEFAULT_SETTINGS.audio,
-  visualizer: DEFAULT_SETTINGS.visualizer
+  motion: DEFAULT_SETTINGS.look.motion,
+  barCount: DEFAULT_SETTINGS.look.bars.barCount
 })
 
 export const frameScheduler: IFrameScheduler = new FrameScheduler(audioEngine)

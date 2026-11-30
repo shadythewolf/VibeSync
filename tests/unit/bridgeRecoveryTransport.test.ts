@@ -30,7 +30,7 @@ describe('background bridge recovery over real WebSockets', () => {
   it('keeps playback and queue current for six simulated minutes with client timers stopped, then recovers an abnormal close', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     mocks.settings = structuredClone(DEFAULT_SETTINGS)
-    mocks.settings.lyrics.enabled = false
+    mocks.settings.look.lyrics.enabled = false
     const metadata = new MetadataService({} as any)
     const service = new LyricsService(metadata)
     const fetcher = vi.fn()

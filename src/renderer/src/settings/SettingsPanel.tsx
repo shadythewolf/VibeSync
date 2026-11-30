@@ -3,7 +3,7 @@
  * useSettingsStore.update (optimistic) - the main process persists and broadcasts.
  */
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react'
-import { IconAudio, IconBars, IconClose, IconInfo, IconKeyboard, IconMusic, IconPalette, IconSliders } from '@renderer/components/icons'
+import { IconAudio, IconClose, IconInfo, IconKeyboard, IconMusic, IconPalette, IconSliders } from '@renderer/components/icons'
 import { IconButton } from '@renderer/components/ui/Button'
 import { Kbd } from '@renderer/components/ui/Kbd'
 import { useSettingsStore } from '@renderer/store/settingsStore'
@@ -12,11 +12,10 @@ import { cx } from '@renderer/utils/classNames'
 import { isCapturingShortcut } from '@renderer/utils/shortcuts'
 import { AboutTab } from './tabs/AboutTab'
 import { AudioTab } from './tabs/AudioTab'
-import { ColorsTab } from './tabs/ColorsTab'
 import { GeneralTab } from './tabs/GeneralTab'
 import { ShortcutsTab } from './tabs/ShortcutsTab'
 import { SpotifyTab } from './tabs/SpotifyTab'
-import { VisualizerTab } from './tabs/VisualizerTab'
+import { LookTab } from './tabs/LookTab'
 
 interface TabSpec {
   label: string
@@ -25,10 +24,9 @@ interface TabSpec {
 }
 
 const TABS: Record<SettingsTab, TabSpec> = {
+  look: { label: 'Look', icon: <IconPalette />, component: LookTab },
   general: { label: 'General', icon: <IconSliders />, component: GeneralTab },
   audio: { label: 'Audio', icon: <IconAudio />, component: AudioTab },
-  visualizer: { label: 'Visualizer', icon: <IconBars />, component: VisualizerTab },
-  colors: { label: 'Colors', icon: <IconPalette />, component: ColorsTab },
   spotify: { label: 'Spotify', icon: <IconMusic />, component: SpotifyTab },
   shortcuts: { label: 'Shortcuts', icon: <IconKeyboard />, component: ShortcutsTab },
   about: { label: 'About', icon: <IconInfo />, component: AboutTab }

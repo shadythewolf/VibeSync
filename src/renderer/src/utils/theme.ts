@@ -1,11 +1,10 @@
 /**
  * Bridges the visualizer colour theme into CSS custom properties so the React chrome
  * (title bar, mode selector, settings, toasts) glows in the same colours as the canvas.
- * `applyThemeCssVars()` is called from App.tsx whenever `settings.colors` changes.
+ * `applyThemeCssVars()` is called from App.tsx whenever the look's colours change.
  */
 import type { CSSProperties } from 'react'
-import type { ColorSettings } from '@shared/settings'
-import { hexToRgb, luminance, resolveThemeImmediate, rgbToHex, withAlpha } from '@renderer/visualizer/theme'
+import { hexToRgb, luminance, resolveThemeImmediate, rgbToHex, withAlpha, type ThemeSource } from '@renderer/visualizer/theme'
 
 /** CSSProperties that also accepts `--custom-property` keys. */
 export type CssVarStyle = CSSProperties & { [key: `--${string}`]: string | number }
@@ -32,8 +31,9 @@ export function readableAlbumArtAccent(hex: string): string {
   })
 }
 
-export function themeCssVars(colors: ColorSettings, artworkPalette: readonly string[] | null = null): ThemeCssVars {
-  const theme = resolveThemeImmediate(colors, artworkPalette)
+export function themeCssVars(src: ThemeSource, artworkPalette: readonly string[] | null = null): ThemeCssVars {
+  const theme = resolveThemeImmediate(src, artworkPalette)
+  const colors = src.colors
   const glowAlpha = 0.22 + 0.4 * theme.glowStrength
   const uiStops = colors.mode === 'albumArt' ? theme.stops.map(readableAlbumArtAccent) : theme.stops
   const primary = uiStops[0]
@@ -67,11 +67,11 @@ let applied: ThemeCssVars | null = null
 
 /** Write the theme variables to the root element (only the ones that changed). */
 export function applyThemeCssVars(
-  colors: ColorSettings,
+  src: ThemeSource,
   artworkPalette: readonly string[] | null = null,
   root: HTMLElement = document.documentElement
 ): void {
-  const vars = themeCssVars(colors, artworkPalette)
+  const vars = themeCssVars(src, artworkPalette)
   for (const key of Object.keys(vars) as (keyof ThemeCssVars)[]) {
     if (!applied || applied[key] !== vars[key]) root.style.setProperty(key, vars[key])
   }

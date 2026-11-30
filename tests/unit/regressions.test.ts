@@ -23,7 +23,7 @@ function makeHarness(mutate?: (s: Settings) => void): Harness {
   let t = 1000
   const settings = cloneSettings(DEFAULT_SETTINGS)
   mutate?.(settings)
-  const engine = new AudioEngine({ audio: settings.audio, visualizer: settings.visualizer }, () => t)
+  const engine = new AudioEngine({ audio: settings.audio, motion: settings.look.motion, barCount: settings.look.bars.barCount }, () => t)
   let phase = 0
   const push = (amp: number, frames: number, hz = 220): void => {
     const samples = new Float32Array(frames * 2)

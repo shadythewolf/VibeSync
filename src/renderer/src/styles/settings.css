@@ -694,3 +694,112 @@
     display: none;
   }
 }
+
+/* ---- Look tab: preset bar (pinned) ------------------------------------------- */
+.look-head {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  margin: -20px -22px 0;
+  padding: 16px 22px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--panel-solid);
+  border-bottom: 1px solid var(--border);
+}
+
+.preset-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preset-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-bar__select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.preset-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 3;
+  min-width: 190px;
+  margin-top: 4px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.preset-menu button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset-menu button:hover:not(:disabled),
+.preset-menu button:focus-visible {
+  background: var(--panel-hover);
+  outline: none;
+}
+
+.preset-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.preset-menu__danger {
+  color: rgb(var(--danger-rgb)) !important;
+}
+
+.preset-menu__note {
+  margin: 4px 10px 6px;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+
+.preset-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.preset-name__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.preset-name__input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.look-head .confirm {
+  flex-wrap: wrap;
+}

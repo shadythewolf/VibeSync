@@ -8,6 +8,8 @@
  */
 import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
 import { COLOR_MODES, COLOR_MODE_LABELS } from '@shared/settings'
+import { findPreset, isLookModified, nextPresetId } from '@shared/presets'
+import { applySelectPreset } from '@renderer/store/presetActions'
 import { AudioErrorBanner } from './components/AudioErrorBanner'
 import { ErrorBoundary, ErrorScreen } from './components/ErrorBoundary'
 import { FirstRunDialog } from './components/FirstRunDialog'
@@ -31,6 +33,7 @@ const AUTO_HIDE_IDLE_MS = 3000
 /** Elements that keep the chrome visible while hovered. */
 const HOLD_SELECTOR = '.titlebar:hover, .audio-banner:hover, .toasts:hover'
 const COLOR_MODE_TOAST_ID = 9002
+const PRESET_TOAST_ID = 9003
 
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = ['mousemove', 'mousedown', 'wheel']
 
@@ -116,11 +119,32 @@ function exitFullscreen(): void {
   api.window.setFullscreen(false).catch((err: unknown) => api.app.log('warn', 'setFullscreen(false) failed', String(err)))
 }
 
+/** Switch to the next preset, unless the current look has unsaved changes. */
+function cyclePreset(): void {
+  const { settings } = useSettingsStore.getState()
+  const push = useUiStore.getState().pushToast
+  if (isLookModified(settings.look, settings.presets)) {
+    const active = findPreset(settings.presets, settings.presets.activeId)
+    push({
+      id: PRESET_TOAST_ID,
+      kind: 'warning',
+      title: active ? `Unsaved changes to ${active.name}` : 'Unsaved look',
+      message: active ? 'Save or revert them in Settings › Look first.' : 'Save it in Settings › Look first.',
+      timeout: 3000
+    })
+    return
+  }
+  const next = nextPresetId(settings.presets)
+  if (!applySelectPreset(next)) return
+  const name = findPreset(settings.presets, next)?.name ?? ''
+  push({ id: PRESET_TOAST_ID, kind: 'info', title: `Preset: ${name}`, timeout: 1500 })
+}
+
 function cycleColorMode(): void {
   const { settings, update } = useSettingsStore.getState()
-  const i = COLOR_MODES.indexOf(settings.colors.mode)
+  const i = COLOR_MODES.indexOf(settings.look.colors.mode)
   const next = COLOR_MODES[(i + 1) % COLOR_MODES.length]
-  update({ colors: { mode: next } })
+  update({ look: { colors: { mode: next } } })
   useUiStore.getState().pushToast({ id: COLOR_MODE_TOAST_ID, kind: 'info', title: `Colour mode: ${COLOR_MODE_LABELS[next]}`, timeout: 1500 })
 }
 
@@ -164,6 +188,7 @@ function useGlobalShortcuts(): void {
       if (handle(shortcuts.toggleAlwaysOnTop, () => toggleAlwaysOnTop())) return
       if (ui.firstRunOpen) return
       if (handle(shortcuts.cycleColorMode, () => cycleColorMode())) return
+      if (handle(shortcuts.cyclePreset, () => cyclePreset())) return
       handle(shortcuts.toggleUi, () => ui.setUiHidden(!ui.uiHidden))
     }
     window.addEventListener('keydown', onKeyDown, true)
@@ -189,14 +214,14 @@ export function App(): ReactElement {
   const fullscreen = useUiStore((s) => s.fullscreen)
   const uiHidden = useUiStore((s) => s.uiHidden)
   const fatalError = useUiStore((s) => s.fatalError)
-  const colors = useSettingsStore((s) => s.settings.colors)
+  const look = useSettingsStore((s) => s.settings.look)
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
-  const autoHideUi = useSettingsStore((s) => s.settings.general.autoHideUi)
+  const autoHideUi = useSettingsStore((s) => s.settings.look.overlay.autoHideUi)
 
   // Theme accent -> CSS variables for the whole chrome.
   useLayoutEffect(() => {
-    applyThemeCssVars(colors, artworkPalette)
-  }, [colors, artworkPalette])
+    applyThemeCssVars(look, artworkPalette)
+  }, [look, artworkPalette])
 
   useGlobalShortcuts()
 
