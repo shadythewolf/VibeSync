@@ -1,7 +1,7 @@
 /* =============================================================================
    VibeSync - global styles: reset, design tokens, layout, states, keyframes
    Theme accent variables (--accent, --accent-2, --accent-glow, ...) are written on
-   :root by utils/theme.ts whenever settings.colors changes; the values below are the
+   :root by utils/theme.ts whenever the look's colours change; the values below are the
    defaults for the very first paint.
    ============================================================================= */
 
