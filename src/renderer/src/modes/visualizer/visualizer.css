@@ -317,6 +317,19 @@
   max-width: calc(100vw - 2 * (var(--next-width) + 56px));
 }
 
+/* Lyrics own the bottom centre: centred details fall back to the left while they show. */
+.viz--lyrics .viz-track--center,
+.viz--lyrics .viz-overlay--next .viz-track--center {
+  left: clamp(30px, 2vw, 54px);
+  right: clamp(150px, 10vw, 210px);
+  transform: none;
+  max-width: none;
+  text-align: left;
+}
+.viz--lyrics .viz-overlay--next .viz-track--center { right: calc(var(--next-width) + 56px); }
+.viz--lyrics .viz-track--center .viz-track__text { flex: 1 1 auto; }
+.viz--lyrics .viz-track--center .viz-track__fit { transform-origin: left center; }
+
 .viz-track--right {
   left: clamp(150px, 10vw, 210px);
   right: clamp(30px, 2vw, 54px);

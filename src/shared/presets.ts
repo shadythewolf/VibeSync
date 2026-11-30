@@ -63,7 +63,7 @@ export const BUILTIN_PRESETS: readonly Preset[] = [
   }),
   builtin('cover', 'Cover', {
     colors: { mode: 'albumArt', backgroundIntensity: 0.4 },
-    overlay: { trackInfoPosition: 'center', font: 'rounded', uiScale: 1.25 },
+    overlay: { trackInfoPosition: 'center', font: 'rounded', uiScale: 1.1 },
     lyrics: { fontSize: 34 }
   })
 ]

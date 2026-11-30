@@ -489,3 +489,9 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* Built-in cursor auto-hide (App.tsx): no pointer after a few idle seconds. */
+html.cursor-hidden,
+html.cursor-hidden * {
+  cursor: none !important;
+}
