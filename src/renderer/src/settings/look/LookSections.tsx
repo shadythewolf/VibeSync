@@ -100,7 +100,7 @@ export function BarsSection(): ReactElement {
           limit="height"
           label="Bar height"
           format={formatPercent}
-          description="Tallest bar as a share of the window. Bars always stay clear of the title bar."
+          description="Tallest bar as a share of the window."
           testId="setting-barHeight"
         />
         <LookSlider

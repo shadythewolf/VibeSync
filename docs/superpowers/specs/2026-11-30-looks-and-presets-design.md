@@ -84,8 +84,10 @@ replace (which is also their Classic default).
   ★ height (fraction of canvas, 0.3–0.85; was `BAR_AREA` 0.7). *Call:* the title-bar
   clearance from commit 13c9158 still wins; height scales bars within it, and a unit
   test checks the slider changes bar height at 1280×720 and 1920×1080.
-  ★ position (baseline, 0.6–0.92; default 0.8, the fixed value before looks existed; v3
-  profiles without reflection migrate to 0.9). Added after review of the running app.
+  ★ position (baseline, 0.6–0.92; default 0.74, the original spot; v3 profiles without
+  reflection migrate to 0.9). Added after review of the running app. *Decided by the user:*
+  the bar layout is the original one (tallest bar = min(height, baseline − 5%)); the
+  title-bar clearance from 13c9158 is dropped, its font change is kept.
 - **colors**: mode, ★ customStops (2–5 hex colours; replaces primary/secondary —
   migrated as `[primary, secondary]`), backgroundIntensity
 - **effects**: glow, glowStrength, showWaveform, particles,

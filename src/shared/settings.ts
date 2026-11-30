@@ -222,8 +222,8 @@ function legacyLook(src: Record<string, unknown>, base: Look): Look {
         roundedBars: v.roundedBars,
         mirror: v.mirror,
         reflection: v.reflection,
-        // Before v4 the baseline was fixed: 80% with reflection, 90% without.
-        position: v.reflection === false ? 0.9 : 0.8
+        // Original fixed baseline: 74% with reflection, 90% without.
+        position: v.reflection === false ? 0.9 : 0.74
       },
       colors: {
         mode: c.mode,

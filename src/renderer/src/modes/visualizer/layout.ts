@@ -5,9 +5,6 @@
  */
 import type { LookBars } from '@shared/look'
 
-/** Empty space kept above the tallest possible bar (title bar is 40 px in fullscreen). */
-export const TOP_CLEARANCE = 64
-
 export interface BarLayout {
   /** Space reserved for the maximum horizontal bass zoom. */
   inset: number
@@ -41,11 +38,8 @@ export function computeBarLayout(w: number, h: number, bars: LookBars, beatZoom:
   const capH = Math.max(2, Math.min(4, Math.round(barW * 0.3)))
 
   const baseY = Math.round(h * bars.position)
-  // The tallest bar, its peak cap and the bass zoom (scaled around the baseline) must all
-  // stay below the clearance: in fullscreen the title bar floats over the top of the stage.
-  const clearance = Math.max(TOP_CLEARANCE, Math.round(h * 0.08))
-  const fit = Math.floor((baseY - clearance) / maxZoom) - capH - 2
-  const maxBarH = Math.max(1, Math.min(Math.round(h * bars.height), fit))
+  // Original rule: up to `height` of the canvas, never closer than 5% to the top.
+  const maxBarH = Math.max(1, Math.min(Math.round(h * bars.height), baseY - Math.round(h * 0.05)))
   const top = baseY - maxBarH
   const reflH = bars.reflection ? Math.max(0, Math.min(h - baseY, Math.round(maxBarH * 0.45))) : 0
   return { inset, slot, barW, pad, capH, baseY, maxBarH, top, reflH }
