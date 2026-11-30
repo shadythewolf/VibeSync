@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { COLOR_MODES, COLOR_MODE_LABELS, SETTINGS_LIMITS, type ColorMode } from '@shared/settings'
+import { MAX_CUSTOM_STOPS, MIN_CUSTOM_STOPS } from '@shared/look'
 import type { ThemeSource } from '@renderer/visualizer/theme'
 import { audioEngine } from '@renderer/audio'
-import { IconCheck } from '@renderer/components/icons'
+import { IconCheck, IconClose } from '@renderer/components/icons'
+import { Button, IconButton } from '@renderer/components/ui/Button'
 import { ColorInput } from '@renderer/components/ui/ColorInput'
 import { Slider } from '@renderer/components/ui/Slider'
 import { useSettingsStore } from '@renderer/store/settingsStore'
@@ -60,13 +62,14 @@ function LivePalettePreview(): ReactElement {
   )
 }
 
-export function ColorsTab(): ReactElement {
+export function ColorsSection(): ReactElement {
   const look = useSettingsStore((s) => s.settings.look)
   const colors = look.colors
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
   const update = useSettingsStore((s) => s.update)
   const L = SETTINGS_LIMITS
   const isCustom = colors.mode === 'custom'
+  const setStops = (customStops: string[]): void => update({ look: { colors: { customStops } } })
 
   const swatchFor = (mode: ColorMode): string => paletteGradient({ ...look, colors: { ...colors, mode } }, artworkPalette)
 
@@ -101,16 +104,29 @@ export function ColorsTab(): ReactElement {
         </div>
       </SettingsGroup>
 
-      <SettingsGroup title="Custom colours" description={isCustom ? undefined : 'Select the Custom colour mode to edit these.'}>
-        <SettingRow label="Primary" description="Low frequencies and the UI accent." disabled={!isCustom}>
-          <ColorInput label="Primary colour" value={colors.customStops[0]} disabled={!isCustom} onChange={(hex) => update({ look: { colors: { customStops: [hex, ...colors.customStops.slice(1)] } } })} />
-        </SettingRow>
-        <SettingRow label="Secondary" description="High frequencies and highlights." disabled={!isCustom}>
-          <ColorInput label="Secondary colour" value={colors.customStops[1]} disabled={!isCustom} onChange={(hex) => update({ look: { colors: { customStops: [colors.customStops[0], hex, ...colors.customStops.slice(2)] } } })} />
-        </SettingRow>
+      <SettingsGroup title="Custom colours" description={isCustom ? 'From low to high frequencies. The first colour is also the UI accent.' : 'Select the Custom colour mode to edit these.'}>
+        {colors.customStops.map((hex, i) => (
+          <SettingRow key={i} label={`Colour ${i + 1}`} disabled={!isCustom}>
+            <span className="row">
+              <ColorInput label={`Custom colour ${i + 1}`} value={hex} disabled={!isCustom} onChange={(v) => setStops(colors.customStops.map((c, j) => (j === i ? v : c)))} />
+              {colors.customStops.length > MIN_CUSTOM_STOPS ? (
+                <IconButton label={`Remove colour ${i + 1}`} size="sm" disabled={!isCustom} onClick={() => setStops(colors.customStops.filter((_, j) => j !== i))} data-testid={`custom-stop-remove-${i}`}>
+                  <IconClose />
+                </IconButton>
+              ) : null}
+            </span>
+          </SettingRow>
+        ))}
+        {colors.customStops.length < MAX_CUSTOM_STOPS ? (
+          <SettingSlot>
+            <Button size="sm" variant="ghost" disabled={!isCustom} onClick={() => setStops([...colors.customStops, colors.customStops[colors.customStops.length - 1]])} data-testid="custom-stop-add">
+              Add colour
+            </Button>
+          </SettingSlot>
+        ) : null}
       </SettingsGroup>
 
-      <SettingsGroup title="Atmosphere">
+      <SettingsGroup title="Background">
         <SettingSlot>
           <Slider
             label="Background intensity"
@@ -124,22 +140,9 @@ export function ColorsTab(): ReactElement {
             data-testid="setting-backgroundIntensity"
           />
         </SettingSlot>
-        <SettingSlot>
-          <Slider
-            label="Glow strength"
-            value={look.effects.glowStrength}
-            min={L.glowStrength.min}
-            max={L.glowStrength.max}
-            step={L.glowStrength.step}
-            format={formatPercent}
-            onChange={(v) => update({ look: { effects: { glowStrength: v } } })}
-            description="Neon bloom around bars, rings and text."
-            data-testid="setting-glowStrength"
-          />
-        </SettingSlot>
       </SettingsGroup>
     </>
   )
 }
 
-export default ColorsTab
+export default ColorsSection
