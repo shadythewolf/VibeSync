@@ -27,14 +27,15 @@ describe('computeBarLayout', () => {
     }
   })
 
-  it('Classic sits at the original position (baseline 74% with reflection)', () => {
+  it('Classic matches the layout before looks existed (baseline 80% with reflection)', () => {
+    // Values of the pre-Look code (baseline 0.8, BAR_AREA 0.7, MAX_ZOOM 1.06) at 1920x1080.
     const l = computeBarLayout(1920, 1080, DEFAULT_LOOK.bars, 0.06)
-    expect(l.baseY).toBe(799)
-    expect(l.maxBarH).toBe(666)
+    expect(l.baseY).toBe(864)
+    expect(l.maxBarH).toBe(727)
   })
 
   it('position moves the baseline', () => {
-    expect(computeBarLayout(1920, 1080, bars({ position: 0.8 }), 0.06).baseY).toBe(864)
+    expect(computeBarLayout(1920, 1080, bars({ position: 0.74 }), 0.06).baseY).toBe(799)
     expect(computeBarLayout(1920, 1080, bars({ position: 0.9, reflection: false }), 0.06).baseY).toBe(972)
   })
 })

@@ -248,7 +248,7 @@ describe('schema v4 migration', () => {
   })
 
   it('keeps the old baseline per reflection setting when migrating', () => {
-    expect(validateSettings({ version: 3, visualizer: { reflection: true } }).look.bars.position).toBe(0.74)
+    expect(validateSettings({ version: 3, visualizer: { reflection: true } }).look.bars.position).toBe(0.8)
     expect(validateSettings({ version: 3, visualizer: { reflection: false } }).look.bars.position).toBe(0.9)
   })
 

@@ -21,7 +21,7 @@ export interface LookBars {
   reflection: boolean
   /** Tallest bar as a fraction of the canvas height (title-bar clearance still wins). */
   height: number
-  /** Bar baseline as a fraction of the canvas height (0.74 = original spot with reflection). */
+  /** Bar baseline as a fraction of the canvas height (0.8 with reflection, 0.9 without, before looks existed). */
   position: number
 }
 
@@ -132,7 +132,7 @@ export const LOOK_LIMITS = {
 } as const
 
 export const DEFAULT_LOOK: Look = {
-  bars: { barCount: 64, barWidth: 0.72, barSpacing: 2, roundedBars: true, mirror: false, reflection: true, height: 0.7, position: 0.74 },
+  bars: { barCount: 64, barWidth: 0.72, barSpacing: 2, roundedBars: true, mirror: false, reflection: true, height: 0.7, position: 0.8 },
   colors: { mode: 'neon', customStops: ['#00F0FF', '#B44CFF'], backgroundIntensity: 0 },
   effects: {
     glow: true,
