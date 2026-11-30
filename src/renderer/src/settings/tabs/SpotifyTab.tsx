@@ -6,7 +6,7 @@ import { LyricsSettings } from '../LyricsSettings'
 import { SettingRow, SettingsGroup } from '../SettingRow'
 
 export function SpotifyTab(): ReactElement {
-  const showNextTrack = useSettingsStore(s => s.settings.spotify.showNextTrack)
+  const showNextTrack = useSettingsStore(s => s.settings.look.overlay.showNextTrack)
   const queueError = useSpotifyQueueStore(s => s.state.error)
   const update = useSettingsStore(s => s.update)
   return <>
@@ -14,7 +14,7 @@ export function SpotifyTab(): ReactElement {
     <LyricsSettings />
     <SettingsGroup title="Up next" description="Shows the next song from Spotify's local queue, with its artists and cover. Updates about once per second, including queue reordering.">
       <SettingRow label="Show next song" description={queueError || 'Appears in the lower right when Spotify has a next song. The bridge also supplies it with lyrics disabled.'}>
-        <Toggle label="Enable next song" checked={showNextTrack} onChange={showNextTrack => update({ spotify: { showNextTrack } })} data-testid="spotify-show-next" />
+        <Toggle label="Enable next song" checked={showNextTrack} onChange={showNextTrack => update({ look: { overlay: { showNextTrack } } })} data-testid="spotify-show-next" />
       </SettingRow>
     </SettingsGroup>
   </>

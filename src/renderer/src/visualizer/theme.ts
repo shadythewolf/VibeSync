@@ -3,7 +3,22 @@
  * with pre-computed 256-entry colour lookup tables so renderers never build colour
  * strings per bar per frame.
  */
-import type { ColorMode, ColorSettings } from '@shared/settings'
+import type { ColorMode, Look, LookColors } from '@shared/look'
+
+/** What the theme is resolved from: the colour and effect parts of the Look. */
+export type ThemeSource = Pick<Look, 'colors' | 'effects'>
+/** Flattened, per-source-stable view used internally (and by the cache). */
+type ColorSettings = LookColors & { glowStrength: number }
+
+const flatCache = new WeakMap<ThemeSource, ColorSettings>()
+function flat(src: ThemeSource): ColorSettings {
+  let f = flatCache.get(src)
+  if (!f) {
+    f = { ...src.colors, glowStrength: src.effects.glowStrength }
+    flatCache.set(src, f)
+  }
+  return f
+}
 import type { ArtworkPalette, ResolvedTheme } from './types'
 
 export const PALETTES: Record<Exclude<ColorMode, 'custom' | 'albumArt'>, string[]> = {
@@ -81,8 +96,12 @@ const cache = new WeakMap<ColorSettings, ResolvedTheme>()
 let lastKey = ''
 let lastTheme: ResolvedTheme | null = null
 
-export function paletteFor(colors: ColorSettings, artworkPalette: readonly string[] | null = null): ArtworkPalette {
-  if (colors.mode === 'custom') return [colors.primary, colors.secondary]
+export function paletteFor(src: ThemeSource, artworkPalette: readonly string[] | null = null): ArtworkPalette {
+  return paletteForColors(flat(src), artworkPalette)
+}
+
+function paletteForColors(colors: ColorSettings, artworkPalette: readonly string[] | null = null): ArtworkPalette {
+  if (colors.mode === 'custom') return [...colors.customStops]
   if (colors.mode === 'albumArt') {
     if (!artworkPalette?.length) return ALBUM_ART_FALLBACK
     // Preserve the cover's extracted order; neutral colours get no reserved position.
@@ -218,8 +237,8 @@ function buildTheme(colors: ColorSettings, stopsHex: ArtworkPalette, applyCovera
     brightLut[i] = rgbToHex({ r: c.r + (255 - c.r) * strength, g: c.g + (255 - c.g) * strength, b: c.b + (255 - c.b) * strength })
   }
 
-  const primary = colors.mode === 'custom' ? colors.primary : stopsHex[0]
-  const secondary = colors.mode === 'custom' ? colors.secondary : stopsHex[stopsHex.length - 1]
+  const primary = colors.mode === 'custom' ? colors.customStops[0] : stopsHex[0]
+  const secondary = colors.mode === 'custom' ? colors.customStops[colors.customStops.length - 1] : stopsHex[stopsHex.length - 1]
   const accent = stopsHex[Math.floor(stopsHex.length / 2)]
   const idx = (t: number): number => {
     const i = Math.round((t <= 0 ? 0 : t >= 1 ? 1 : t) * (LUT_SIZE - 1))
@@ -257,8 +276,9 @@ function buildTheme(colors: ColorSettings, stopsHex: ArtworkPalette, applyCovera
 }
 
 /** Resolve the target palette without animation, for React/CSS surfaces that do not draw every frame. */
-export function resolveThemeImmediate(colors: ColorSettings, artworkPalette: readonly string[] | null = null): ResolvedTheme {
-  return buildTheme(colors, paletteFor(colors, artworkPalette))
+export function resolveThemeImmediate(src: ThemeSource, artworkPalette: readonly string[] | null = null): ResolvedTheme {
+  const colors = flat(src)
+  return buildTheme(colors, paletteForColors(colors, artworkPalette))
 }
 
 interface AlbumTransition {
@@ -275,7 +295,7 @@ function transitionIndex(transition: AlbumTransition, now: number): number {
 }
 
 function resolveAlbumArtTheme(colors: ColorSettings, artworkPalette: readonly string[] | null, now: number): ResolvedTheme {
-  const targetHex = paletteFor(colors, artworkPalette)
+  const targetHex = paletteForColors(colors, artworkPalette)
   const targetKey = `${targetHex.join(',')}|${targetHex.weights?.join(',') ?? ''}|${colors.backgroundIntensity}|${colors.glowStrength}`
   if (!albumTransition) {
     const theme = buildTheme(colors, targetHex)
@@ -304,20 +324,21 @@ function resolveAlbumArtTheme(colors: ColorSettings, artworkPalette: readonly st
 }
 
 export function resolveTheme(
-  colors: ColorSettings,
+  src: ThemeSource,
   artworkPalette: readonly string[] | null = null,
   now: number = typeof performance === 'undefined' ? Date.now() : performance.now()
 ): ResolvedTheme {
+  const colors = flat(src)
   if (colors.mode === 'albumArt') return resolveAlbumArtTheme(colors, artworkPalette, now)
   const cached = cache.get(colors)
   if (cached) return cached
-  const key = `${colors.mode}|${colors.primary}|${colors.secondary}|${colors.backgroundIntensity}|${colors.glowStrength}`
+  const key = `${colors.mode}|${colors.customStops.join(',')}|${colors.backgroundIntensity}|${colors.glowStrength}`
   if (lastTheme && key === lastKey) {
     cache.set(colors, lastTheme)
     return lastTheme
   }
 
-  const theme = buildTheme(colors, paletteFor(colors))
+  const theme = buildTheme(colors, paletteForColors(colors))
   cache.set(colors, theme)
   lastKey = key
   lastTheme = theme

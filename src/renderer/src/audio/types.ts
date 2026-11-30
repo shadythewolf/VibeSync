@@ -6,7 +6,8 @@
  * the frame; they never touch raw PCM. React components must NOT subscribe to the
  * frame per animation frame - use `subscribeSlow` for text readouts.
  */
-import type { AudioSettings, VisualizerSettings } from '@shared/settings'
+import type { AudioSettings } from '@shared/settings'
+import type { LookMotion } from '@shared/look'
 import type { PcmChunk } from '@shared/types'
 
 export interface AnalysisFrame {
@@ -98,7 +99,8 @@ export function formatHz(hz: number): string {
 
 export interface AudioEngineOptions {
   audio: AudioSettings
-  visualizer: VisualizerSettings
+  motion: LookMotion
+  barCount: number
 }
 
 export interface IAudioEngine {

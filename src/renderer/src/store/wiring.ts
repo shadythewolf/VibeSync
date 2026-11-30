@@ -17,8 +17,8 @@ let initialized = false
 let browserCaptureActive = false
 
 function applyEngineSettings(s: Settings): void {
-  audioEngine.applySettings({ audio: s.audio, visualizer: s.visualizer })
-  frameScheduler.setFpsLimit(s.visualizer.fpsLimit)
+  audioEngine.applySettings({ audio: s.audio, motion: s.look.motion, barCount: s.look.bars.barCount })
+  frameScheduler.setFpsLimit(s.general.fpsLimit)
 }
 
 function handleAudioStatus(status: AudioStatus): void {

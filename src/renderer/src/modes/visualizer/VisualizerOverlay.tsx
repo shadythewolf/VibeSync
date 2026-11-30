@@ -106,10 +106,10 @@ function usePlaybackPosition(enabled: boolean): number {
 
 export function VisualizerOverlay(): JSX.Element {
   const uiHidden = useUiStore((s) => s.uiHidden)
-  const showFps = useSettingsStore((s) => s.settings.visualizer.showFps)
-  const showAlbumArt = useSettingsStore((s) => s.settings.visualizer.showAlbumArt)
+  const showFps = useSettingsStore((s) => s.settings.look.overlay.showFps)
+  const showAlbumArt = useSettingsStore((s) => s.settings.look.overlay.showAlbumArt)
   const queue = useSpotifyQueueStore((s) => s.state)
-  const showNextTrack = useSettingsStore((s) => s.settings.spotify.showNextTrack)
+  const showNextTrack = useSettingsStore((s) => s.settings.look.overlay.showNextTrack)
   const track = useTrackStore((s) => s.track)
   const hasSignal = useSignal()
   const fps = useFps(showFps)

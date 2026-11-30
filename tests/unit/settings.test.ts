@@ -7,18 +7,20 @@ import {
   normalizeHexColor,
   validateSettings
 } from '../../src/shared/settings'
+import { isLookModified } from '../../src/shared/presets'
 
 describe('validateSettings', () => {
   it('upgrades the former background default once and preserves custom intensities', () => {
     const old = { version: 1, colors: { backgroundIntensity: 0.55, mode: 'albumArt', glowStrength: 0.8 }, lyrics: { offsetMs: 750 }, spotify: { showNextTrack: false } }
     const migrated = validateSettings(old)
-    expect(migrated.colors).toMatchObject({ backgroundIntensity: 0, mode: 'albumArt', glowStrength: 0.8 })
-    expect(migrated.lyrics.offsetMs).toBe(750)
-    expect(migrated.spotify.showNextTrack).toBe(false)
-    expect(validateSettings({version: 1, colors:{backgroundIntensity:0.3}}).colors.backgroundIntensity).toBe(0.3)
-    const chosen = mergeSettings(migrated, {colors:{backgroundIntensity:0.55}})
-    expect(validateSettings(JSON.parse(JSON.stringify(chosen))).colors.backgroundIntensity).toBe(0.55)
-    expect(mergeSettings(chosen, {lyrics:{fontSize:32}}).colors.backgroundIntensity).toBe(0.55)
+    expect(migrated.look.colors).toMatchObject({ backgroundIntensity: 0, mode: 'albumArt' })
+    expect(migrated.look.effects.glowStrength).toBe(0.8)
+    expect(migrated.spotify.lyricsOffsetMs).toBe(750)
+    expect(migrated.look.overlay.showNextTrack).toBe(false)
+    expect(validateSettings({version: 1, colors:{backgroundIntensity:0.3}}).look.colors.backgroundIntensity).toBe(0.3)
+    const chosen = mergeSettings(migrated, {look:{colors:{backgroundIntensity:0.55}}})
+    expect(validateSettings(JSON.parse(JSON.stringify(chosen))).look.colors.backgroundIntensity).toBe(0.55)
+    expect(mergeSettings(chosen, {look:{lyrics:{fontSize:32}}}).look.colors.backgroundIntensity).toBe(0.55)
   })
   it('enables focused wake protection for older profiles and preserves an explicit opt-out', () => {
     expect(validateSettings({ general: {} }).general.keepScreenAwake).toBe(true)
@@ -31,8 +33,8 @@ describe('validateSettings', () => {
         lyrics: { enabled: true, offsetMs: 250 }, spotify: { clientId: 'AbC123456' },
         shortcuts: { switchNeon: 'F1', switchPro: 'F2' } })
       expect(s.general.lastMode).toBe('visualizer')
-      expect(s.colors.mode).toBe('albumArt')
-      expect(s.lyrics.offsetMs).toBe(250)
+      expect(s.look.colors.mode).toBe('albumArt')
+      expect(s.spotify.lyricsOffsetMs).toBe(250)
       expect(s.spotify).not.toHaveProperty('clientId')
       expect(s.shortcuts).not.toHaveProperty('switchNeon')
       expect(s.shortcuts).not.toHaveProperty('switchPro')
@@ -40,8 +42,8 @@ describe('validateSettings', () => {
   })
   it('drops obsolete OAuth fields while preserving queue and lyrics settings', () => {
     const settings = validateSettings({spotify:{clientId:'AbC123456',showNextTrack:false},lyrics:{offsetMs:500}})
-    expect(settings.spotify).toEqual({showNextTrack:false})
-    expect(settings.lyrics.offsetMs).toBe(500)
+    expect(settings.spotify).toEqual({lyricsOffsetMs:500})
+    expect(settings.look.overlay.showNextTrack).toBe(false)
   })
   it('returns defaults for garbage input', () => {
     for (const input of [null, undefined, 42, 'nope', [], true]) {
@@ -63,16 +65,16 @@ describe('validateSettings', () => {
       colors: { backgroundIntensity: 3, glowStrength: -1 }
     })
     expect(s.audio.sensitivity).toBe(4)
-    expect(s.audio.smoothing).toBe(0.95)
-    expect(s.audio.decay).toBe(0.02)
-    expect(s.audio.peakHoldMs).toBe(3000)
-    expect(s.visualizer.barCount).toBe(12)
-    expect(s.visualizer.barWidth).toBe(1)
-    expect(s.visualizer.barSpacing).toBe(0)
-    expect(s.colors.backgroundIntensity).toBe(1)
-    expect(s.colors.glowStrength).toBe(0)
-    expect(validateSettings({ visualizer: { barCount: 1000 } }).visualizer.barCount).toBe(160)
-    expect(validateSettings({ visualizer: { barCount: 47.6 } }).visualizer.barCount).toBe(48)
+    expect(s.look.motion.smoothing).toBe(0.95)
+    expect(s.look.motion.decay).toBe(0.02)
+    expect(s.look.motion.peakHoldMs).toBe(3000)
+    expect(s.look.bars.barCount).toBe(12)
+    expect(s.look.bars.barWidth).toBe(1)
+    expect(s.look.bars.barSpacing).toBe(0)
+    expect(s.look.colors.backgroundIntensity).toBe(1)
+    expect(s.look.effects.glowStrength).toBe(0)
+    expect(validateSettings({ visualizer: { barCount: 1000 } }).look.bars.barCount).toBe(160)
+    expect(validateSettings({ version: 4, look: { bars: { barCount: 47.6 } } }).look.bars.barCount).toBe(48)
   })
 
   it('accepts numeric strings but rejects NaN / non-numbers', () => {
@@ -91,14 +93,15 @@ describe('validateSettings', () => {
     })
     expect(s.audio.engine).toBe('auto')
     expect(s.audio.fftSize).toBe(4096)
-    expect(s.visualizer.fpsLimit).toBe(60)
-    expect(s.colors.mode).toBe('neon')
+    expect(s.general.fpsLimit).toBe(60)
+    expect(s.look.colors.mode).toBe('neon')
     expect(s.general.lastMode).toBe('visualizer')
     expect(s.general.fullscreenBehavior).toBe('remember')
     expect(s.general.closeBehavior).toBe('quit')
     expect(validateSettings({ audio: { fftSize: 8192 } }).audio.fftSize).toBe(8192)
-    expect(validateSettings({ visualizer: { fpsLimit: 0 } }).visualizer.fpsLimit).toBe(0)
-    expect(validateSettings({ colors: { mode: 'albumArt' } }).colors.mode).toBe('albumArt')
+    expect(validateSettings({ visualizer: { fpsLimit: 0 } }).general.fpsLimit).toBe(0)
+    expect(validateSettings({ version: 4, general: { fpsLimit: 0 } }).general.fpsLimit).toBe(0)
+    expect(validateSettings({ colors: { mode: 'albumArt' } }).look.colors.mode).toBe('albumArt')
   })
 
   it('keeps maxDb at least 6 dB above minDb', () => {
@@ -111,12 +114,12 @@ describe('validateSettings', () => {
   })
 
   it('validates and normalises colours', () => {
+    const def = DEFAULT_SETTINGS.look.colors.customStops
     const s = validateSettings({ colors: { primary: 'red', secondary: '#0f0' } })
-    expect(s.colors.primary).toBe(DEFAULT_SETTINGS.colors.primary)
-    expect(s.colors.secondary).toBe('#00FF00')
-    expect(validateSettings({ colors: { primary: '#abcdef' } }).colors.primary).toBe('#ABCDEF')
-    expect(validateSettings({ colors: { primary: '#abcde' } }).colors.primary).toBe(DEFAULT_SETTINGS.colors.primary)
-    expect(validateSettings({ colors: { primary: 'javascript:alert(1)' } }).colors.primary).toBe(DEFAULT_SETTINGS.colors.primary)
+    expect(s.look.colors.customStops).toEqual([def[0], '#00FF00'])
+    expect(validateSettings({ colors: { primary: '#abcdef' } }).look.colors.customStops[0]).toBe('#ABCDEF')
+    expect(validateSettings({ colors: { primary: '#abcde' } }).look.colors.customStops[0]).toBe(def[0])
+    expect(validateSettings({ version: 4, look: { colors: { customStops: ['javascript:alert(1)', '#000'] } } }).look.colors.customStops).toEqual(['#000000', def[1]])
     expect(normalizeHexColor('  #ABC ', '#000000')).toBe('#AABBCC')
     expect(normalizeHexColor(123, '#000000')).toBe('#000000')
   })
@@ -157,7 +160,7 @@ describe('validateSettings', () => {
 
   it('drops unknown keys and forces the current schema version', () => {
     const out = validateSettings({ version: 7, general: { foo: 1 }, bogus: true }) as unknown as Record<string, unknown>
-    expect(out.version).toBe(3)
+    expect(out.version).toBe(4)
     expect(out.bogus).toBeUndefined()
     expect((out.general as Record<string, unknown>).foo).toBeUndefined()
   })
@@ -177,12 +180,12 @@ describe('mergeSettings', () => {
   it('deep merges a partial patch and keeps untouched fields', () => {
     const cur = cloneSettings(DEFAULT_SETTINGS)
     cur.audio.deviceId = 'dev-1'
-    const next = mergeSettings(cur, { audio: { sensitivity: 2 }, colors: { mode: 'fire' } })
+    const next = mergeSettings(cur, { audio: { sensitivity: 2 }, look: { colors: { mode: 'fire' } } })
     expect(next.audio.sensitivity).toBe(2)
     expect(next.audio.deviceId).toBe('dev-1')
     expect(next.audio.fftSize).toBe(cur.audio.fftSize)
-    expect(next.colors.mode).toBe('fire')
-    expect(next.colors.primary).toBe(cur.colors.primary)
+    expect(next.look.colors.mode).toBe('fire')
+    expect(next.look.colors.customStops).toEqual(cur.look.colors.customStops)
     expect(next.general).toEqual(cur.general)
     expect(next).not.toBe(cur)
     expect(cur.audio.sensitivity).toBe(1) // input not mutated
@@ -191,10 +194,10 @@ describe('mergeSettings', () => {
   it('validates the patch against the current settings (not the defaults)', () => {
     const cur = cloneSettings(DEFAULT_SETTINGS)
     cur.audio.fftSize = 8192
-    cur.visualizer.barCount = 96
-    const next = mergeSettings(cur, { audio: { fftSize: 999 as unknown as 4096 }, visualizer: { barCount: NaN } })
+    cur.look.bars.barCount = 96
+    const next = mergeSettings(cur, { audio: { fftSize: 999 as unknown as 4096 }, look: { bars: { barCount: NaN } } })
     expect(next.audio.fftSize).toBe(8192)
-    expect(next.visualizer.barCount).toBe(96)
+    expect(next.look.bars.barCount).toBe(96)
   })
 
   it('ignores null / non-object sections and unknown keys', () => {
@@ -206,7 +209,76 @@ describe('mergeSettings', () => {
 
   it('cloneSettings produces an independent deep copy', () => {
     const a = cloneSettings(DEFAULT_SETTINGS)
-    a.colors.primary = '#123456'
-    expect(DEFAULT_SETTINGS.colors.primary).not.toBe('#123456')
+    a.look.colors.customStops[0] = '#123456'
+    expect(DEFAULT_SETTINGS.look.colors.customStops[0]).not.toBe('#123456')
+  })
+})
+
+describe('schema v4 migration', () => {
+  const tunedV3 = {
+    version: 3,
+    general: { autoHideUi: false },
+    audio: { decay: 0.5 },
+    visualizer: { barCount: 100, mirror: true, fpsLimit: 120 },
+    colors: { mode: 'custom', primary: '#112233', secondary: '#445566', glowStrength: 0.3 },
+    spotify: { showNextTrack: false },
+    lyrics: { enabled: false, offsetMs: 400, fontSize: 40 }
+  }
+
+  it('migrates a tuned v3 profile into an active, unmodified "My setup"', () => {
+    const s = validateSettings(tunedV3, DEFAULT_SETTINGS, { isUpgrade: true })
+    expect(s.look.bars.barCount).toBe(100)
+    expect(s.look.bars.mirror).toBe(true)
+    expect(s.look.colors.mode).toBe('custom')
+    expect(s.look.colors.customStops).toEqual(['#112233', '#445566'])
+    expect(s.look.effects.glowStrength).toBe(0.3)
+    expect(s.look.motion.decay).toBe(0.5)
+    expect(s.look.overlay.autoHideUi).toBe(false)
+    expect(s.look.overlay.showNextTrack).toBe(false)
+    expect(s.look.lyrics.enabled).toBe(false)
+    expect(s.look.lyrics.fontSize).toBe(40)
+    expect(s.general.fpsLimit).toBe(120)
+    expect(s.spotify.lyricsOffsetMs).toBe(400)
+    expect(s.presets.user).toHaveLength(1)
+    expect(s.presets.user[0].name).toBe('My setup')
+    expect(s.presets.user[0].look).toEqual(s.look)
+    expect(s.presets.activeId).toBe(s.presets.user[0].id)
+    expect(isLookModified(s.look, s.presets)).toBe(false)
+    for (const k of ['visualizer', 'colors', 'lyrics']) expect(s).not.toHaveProperty(k)
+  })
+
+  it('fresh profile starts on Classic', () => {
+    const s = validateSettings({})
+    expect(s.presets).toEqual({ activeId: 'builtin:classic', user: [] })
+  })
+
+  it('does not re-migrate v4 files', () => {
+    const migrated = validateSettings(tunedV3, DEFAULT_SETTINGS, { isUpgrade: true })
+    const again = validateSettings(JSON.parse(JSON.stringify(migrated)), DEFAULT_SETTINGS, { isUpgrade: true })
+    expect(again.presets.user).toHaveLength(1)
+    expect(again.presets.user[0].id).toBe(migrated.presets.user[0].id)
+    expect(again).toEqual(migrated)
+  })
+
+  it('drops a dangling activeId but keeps the look', () => {
+    const s = validateSettings({ version: 4, look: { bars: { barCount: 30 } }, presets: { activeId: 'user:gone', user: [] } })
+    expect(s.presets.activeId).toBeNull()
+    expect(s.look.bars.barCount).toBe(30)
+  })
+
+  it('mergeSettings merges look sub-sections and replaces preset arrays', () => {
+    const cur = validateSettings(tunedV3, DEFAULT_SETTINGS, { isUpgrade: true })
+    const a = mergeSettings(cur, { look: { bars: { barCount: 20 } } })
+    expect(a.look.bars.barCount).toBe(20)
+    expect(a.look.bars.mirror).toBe(true)
+    expect(a.look.colors).toEqual(cur.look.colors)
+    expect(mergeSettings(cur, { presets: { user: [] } }).presets).toEqual({ activeId: null, user: [] })
+    expect(mergeSettings(cur, { presets: { activeId: null } }).presets.activeId).toBeNull()
+    expect(mergeSettings(cur, { presets: { activeId: null } }).presets.user).toHaveLength(1)
+  })
+
+  it('new shortcut cyclePreset defaults to P', () => {
+    expect(DEFAULT_SETTINGS.shortcuts.cyclePreset).toBe('P')
+    expect(validateSettings({ shortcuts: { cyclePreset: 'Ctrl+p' } }).shortcuts.cyclePreset).toBe('Ctrl+P')
   })
 })

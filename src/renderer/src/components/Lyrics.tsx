@@ -9,7 +9,8 @@ export const useLyricsStore = create<{ state: LyricsState }>(() => ({ state: EMP
 
 export function Lyrics(): JSX.Element | null {
   const state = useLyricsStore(s => s.state)
-  const settings = useSettingsStore(s => s.settings.lyrics)
+  const settings = useSettingsStore(s => s.settings.look.lyrics)
+  const offsetMs = useSettingsStore(s => s.settings.spotify.lyricsOffsetMs)
   const track = useTrackStore(s => s.track)
   const [index, setIndex] = useState(-1)
   const matches = state.trackId === track.trackId
@@ -18,7 +19,7 @@ export function Lyrics(): JSX.Element | null {
     let lastCheck = -Infinity
     const tick = (): void => {
       const t = useTrackStore.getState().track
-      setIndex(activeLine(state.lines, getTrackPositionMs(t), settings.offsetMs))
+      setIndex(activeLine(state.lines, getTrackPositionMs(t), offsetMs))
     }
     tick()
     return frameScheduler.register((_frame, _dt, now) => {
@@ -26,7 +27,7 @@ export function Lyrics(): JSX.Element | null {
       lastCheck = now
       tick()
     })
-  }, [state.lines, settings.offsetMs, settings.enabled, matches, track])
+  }, [state.lines, offsetMs, settings.enabled, matches, track])
   if (!settings.enabled || !matches || !state.lines.length) return null
   const line = state.lines[index]
   return (

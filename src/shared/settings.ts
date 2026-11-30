@@ -8,8 +8,25 @@
  * older/newer version or hand-edited) is coerced into a valid Settings object.
  */
 
+import {
+  COLOR_MODES,
+  COLOR_MODE_LABELS,
+  DEFAULT_LOOK,
+  LOOK_LIMITS,
+  validateLook,
+  type ColorMode,
+  type Look,
+  type LookColors
+} from './look'
+import { CLASSIC_PRESET_ID, newPresetId, validatePresetState, type PresetState } from './presets'
+import { bool, int, isObj, normalizeHexColor, num, oneOf } from './validate'
+
+export { COLOR_MODES, COLOR_MODE_LABELS, normalizeHexColor }
+export type { ColorMode, Look }
+/** Colour part of the Look; kept under its old name for the theme code. */
+export type ColorSettings = LookColors
+
 export type VisualMode = 'visualizer'
-export type ColorMode = 'rainbow' | 'neon' | 'cyanPurple' | 'pinkBlue' | 'fire' | 'ocean' | 'albumArt' | 'custom'
 export type FftSize = 1024 | 2048 | 4096 | 8192
 /** 0 = uncapped (vsync / requestAnimationFrame rate). */
 export type FpsLimit = 0 | 30 | 60 | 120
@@ -34,8 +51,6 @@ export interface GeneralSettings {
   lastMode: VisualMode
   /** Opt-in update check on launch (no-op unless an update feed is configured). */
   checkForUpdates: boolean
-  /** Hide the overlay chrome in the Visualizer mode after a few idle seconds. */
-  autoHideUi: boolean
   /** Prevent display sleep only while the main window is focused. */
   keepScreenAwake: boolean
   /**
@@ -43,6 +58,7 @@ export interface GeneralSettings {
    * crashes (software rendering is slower but always works). Applied at launch.
    */
   hardwareAcceleration: boolean
+  fpsLimit: FpsLimit
 }
 
 export interface AudioSettings {
@@ -52,46 +68,9 @@ export interface AudioSettings {
   /** Linear gain applied to the analysed signal (0.1 .. 4). */
   sensitivity: number
   fftSize: FftSize
-  /** Temporal smoothing of the spectrum bars (0 = none, 0.95 = very slow). */
-  smoothing: number
-  /** How fast bars fall when the signal drops (0.02 .. 1, fraction per 60 fps frame). */
-  decay: number
-  peakHold: boolean
-  /** Milliseconds a peak marker holds before falling. */
-  peakHoldMs: number
   /** dB range mapped onto 0..1. */
   minDb: number
   maxDb: number
-}
-
-export interface VisualizerSettings {
-  barCount: number
-  glow: boolean
-  reflection: boolean
-  /** Fraction of a bar slot occupied by the bar (0.2 .. 1). */
-  barWidth: number
-  /** Extra spacing between bars in CSS pixels (0 .. 12). */
-  barSpacing: number
-  showWaveform: boolean
-  particles: boolean
-  showAlbumArt: boolean
-  fpsLimit: FpsLimit
-  showFps: boolean
-  /** Rounded bar caps. */
-  roundedBars: boolean
-  /** Mirror the spectrum around the centre (visualizer mode). */
-  mirror: boolean
-}
-
-export interface ColorSettings {
-  mode: ColorMode
-  /** Used by 'custom' and as accent for the UI. */
-  primary: string
-  secondary: string
-  /** 0..1 - how much of the reactive background glow/vignette is shown. */
-  backgroundIntensity: number
-  /** 0..1 - neon glow / bloom strength. */
-  glowStrength: number
 }
 
 export interface ShortcutSettings {
@@ -101,31 +80,24 @@ export interface ShortcutSettings {
   openSettings: string
   toggleAlwaysOnTop: string
   cycleColorMode: string
+  cyclePreset: string
   toggleUi: string
 }
 
 export interface SpotifySettings {
-  showNextTrack: boolean
-}
-
-export interface LyricsSettings {
-  enabled: boolean
-  offsetMs: number
-  fontSize: number
-  lineGap: number
-  opacity: number
-  showContext: boolean
+  /** Positive values show lyrics earlier. */
+  lyricsOffsetMs: number
 }
 
 export interface Settings {
-  version: 3
+  version: 4
   general: GeneralSettings
   audio: AudioSettings
-  visualizer: VisualizerSettings
-  colors: ColorSettings
   shortcuts: ShortcutSettings
-  lyrics: LyricsSettings
   spotify: SpotifySettings
+  /** The look being rendered (possibly edited relative to `presets.activeId`). */
+  look: Look
+  presets: PresetState
 }
 
 export type DeepPartial<T> = {
@@ -138,50 +110,25 @@ export type DeepPartial<T> = {
 
 export const FFT_SIZES: readonly FftSize[] = [1024, 2048, 4096, 8192]
 export const FPS_LIMITS: readonly FpsLimit[] = [30, 60, 120, 0]
-export const COLOR_MODES: readonly ColorMode[] = [
-  'rainbow',
-  'neon',
-  'cyanPurple',
-  'pinkBlue',
-  'fire',
-  'ocean',
-  'albumArt',
-  'custom'
-]
 export const VISUAL_MODES: readonly VisualMode[] = ['visualizer']
 export const CAPTURE_ENGINES: readonly CaptureEngine[] = ['auto', 'helper', 'browser']
-
-export const COLOR_MODE_LABELS: Record<ColorMode, string> = {
-  rainbow: 'Rainbow',
-  neon: 'Neon',
-  cyanPurple: 'Cyan / Purple',
-  pinkBlue: 'Pink / Blue',
-  fire: 'Fire',
-  ocean: 'Ocean',
-  albumArt: 'Album Art',
-  custom: 'Custom'
-}
 
 export const VISUAL_MODE_LABELS: Record<VisualMode, string> = {
   visualizer: 'VISUALIZER'
 }
 
 export const SETTINGS_LIMITS = {
+  ...LOOK_LIMITS,
   sensitivity: { min: 0.1, max: 4, step: 0.05 },
-  smoothing: { min: 0, max: 0.95, step: 0.01 },
-  decay: { min: 0.02, max: 1, step: 0.01 },
-  peakHoldMs: { min: 0, max: 3000, step: 50 },
   minDb: { min: -120, max: -30, step: 1 },
   maxDb: { min: -40, max: 6, step: 1 },
-  barCount: { min: 12, max: 160, step: 1 },
-  barWidth: { min: 0.2, max: 1, step: 0.01 },
-  barSpacing: { min: 0, max: 12, step: 1 },
-  backgroundIntensity: { min: 0, max: 1, step: 0.01 },
-  glowStrength: { min: 0, max: 1, step: 0.01 }
+  lyricsOffsetMs: { min: -10000, max: 10000, step: 50 }
 } as const
 
+export const MY_SETUP_NAME = 'My setup'
+
 export const DEFAULT_SETTINGS: Settings = {
-  version: 3,
+  version: 4,
   general: {
     startWithWindows: false,
     startMinimized: false,
@@ -191,42 +138,17 @@ export const DEFAULT_SETTINGS: Settings = {
     firstRunCompleted: false,
     lastMode: 'visualizer',
     checkForUpdates: true,
-    autoHideUi: true,
     keepScreenAwake: true,
-    hardwareAcceleration: true
+    hardwareAcceleration: true,
+    fpsLimit: 60
   },
   audio: {
     engine: 'auto',
     deviceId: null,
     sensitivity: 1,
     fftSize: 4096,
-    smoothing: 0.6,
-    decay: 0.22,
-    peakHold: true,
-    peakHoldMs: 700,
     minDb: -84,
     maxDb: -12
-  },
-  visualizer: {
-    barCount: 64,
-    glow: true,
-    reflection: true,
-    barWidth: 0.72,
-    barSpacing: 2,
-    showWaveform: true,
-    particles: true,
-    showAlbumArt: true,
-    fpsLimit: 60,
-    showFps: false,
-    roundedBars: true,
-    mirror: false
-  },
-  colors: {
-    mode: 'neon',
-    primary: '#00F0FF',
-    secondary: '#B44CFF',
-    backgroundIntensity: 0,
-    glowStrength: 0.65
   },
   shortcuts: {
     switchVisualizer: 'F3',
@@ -235,48 +157,17 @@ export const DEFAULT_SETTINGS: Settings = {
     openSettings: 'Ctrl+,',
     toggleAlwaysOnTop: 'Ctrl+T',
     cycleColorMode: 'C',
+    cyclePreset: 'P',
     toggleUi: 'H'
   },
-  lyrics: { enabled: true, offsetMs: 0, fontSize: 28, lineGap: 8, opacity: 1, showContext: true },
-  spotify: {
-    showNextTrack: true
-  }
+  spotify: { lyricsOffsetMs: 0 },
+  look: DEFAULT_LOOK,
+  presets: { activeId: CLASSIC_PRESET_ID, user: [] }
 }
 
 // ---------------------------------------------------------------------------
 // Validation helpers
 // ---------------------------------------------------------------------------
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-
-function num(v: unknown, def: number, min: number, max: number): number {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN
-  if (!Number.isFinite(n)) return def
-  return Math.min(max, Math.max(min, n))
-}
-
-function int(v: unknown, def: number, min: number, max: number): number {
-  return Math.round(num(v, def, min, max))
-}
-
-function bool(v: unknown, def: boolean): boolean {
-  return typeof v === 'boolean' ? v : def
-}
-
-function oneOf<T extends string | number>(v: unknown, def: T, allowed: readonly T[]): T {
-  return (allowed as readonly unknown[]).includes(v) ? (v as T) : def
-}
-
-const HEX_COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/
-export function normalizeHexColor(v: unknown, def: string): string {
-  if (typeof v !== 'string') return def
-  const s = v.trim()
-  if (!HEX_COLOR.test(s)) return def
-  if (s.length === 4) {
-    return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase()
-  }
-  return s.toUpperCase()
-}
 
 /**
  * Shortcut strings: optional "Ctrl+", "Shift+", "Alt+" modifiers followed by a
@@ -302,22 +193,65 @@ function shortcut(v: unknown, def: string): string {
   return out.join('+')
 }
 
+
+export interface ValidateOptions {
+  /**
+   * The input came from an existing settings file. A pre-v4 file then keeps its look as
+   * the user preset "My setup"; without it (fresh install) the look starts on Classic.
+   */
+  isUpgrade?: boolean
+}
+
+/** Pre-v4 profiles kept the look across visualizer / colors / audio / general / spotify / lyrics. */
+function legacyLook(src: Record<string, unknown>, base: Look): Look {
+  const sec = (k: string): Record<string, unknown> => (isObj(src[k]) ? (src[k] as Record<string, unknown>) : {})
+  const v = sec('visualizer')
+  const c = sec('colors')
+  const a = sec('audio')
+  const g = sec('general')
+  const sp = sec('spotify')
+  const ly = sec('lyrics')
+  // Upgrade the former background default once, without resetting other chosen intensities.
+  const legacyBackgroundDefault = (src.version === undefined || src.version === 1) && c.backgroundIntensity === 0.55
+  return validateLook(
+    {
+      bars: {
+        barCount: v.barCount,
+        barWidth: v.barWidth,
+        barSpacing: v.barSpacing,
+        roundedBars: v.roundedBars,
+        mirror: v.mirror,
+        reflection: v.reflection
+      },
+      colors: {
+        mode: c.mode,
+        customStops: [
+          normalizeHexColor(c.primary, base.colors.customStops[0]),
+          normalizeHexColor(c.secondary, base.colors.customStops[1] ?? base.colors.customStops[0])
+        ],
+        backgroundIntensity: legacyBackgroundDefault ? 0 : c.backgroundIntensity
+      },
+      effects: { glow: v.glow, glowStrength: c.glowStrength, showWaveform: v.showWaveform, particles: v.particles },
+      motion: { smoothing: a.smoothing, decay: a.decay, peakHold: a.peakHold, peakHoldMs: a.peakHoldMs },
+      overlay: { autoHideUi: g.autoHideUi, showFps: v.showFps, showAlbumArt: v.showAlbumArt, showNextTrack: sp.showNextTrack },
+      lyrics: { enabled: ly.enabled, fontSize: ly.fontSize, lineGap: ly.lineGap, opacity: ly.opacity, showContext: ly.showContext }
+    },
+    base
+  )
+}
+
 /**
  * Coerce arbitrary input (disk JSON, IPC patch, older versions) into a valid Settings object.
  * Unknown keys are dropped, invalid values fall back to the supplied base (defaults).
  */
-export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTINGS): Settings {
+export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTINGS, opts: ValidateOptions = {}): Settings {
   const src = isObj(input) ? input : {}
   const g = isObj(src.general) ? src.general : {}
   const a = isObj(src.audio) ? src.audio : {}
-  const v = isObj(src.visualizer) ? src.visualizer : {}
-  const c = isObj(src.colors) ? src.colors : {}
   const s = isObj(src.shortcuts) ? src.shortcuts : {}
-  const ly = isObj(src.lyrics) ? src.lyrics : {}
   const sp = isObj(src.spotify) ? src.spotify : {}
+  const legacy = typeof src.version !== 'number' || src.version < 4
   const L = SETTINGS_LIMITS
-  // Upgrade the former default once, without resetting other chosen intensities.
-  const legacyBackgroundDefault = (src.version === undefined || src.version === 1) && c.backgroundIntensity === 0.55
   // Before v3 the update toggle was disabled (no feed), so a stored `false` was never a user choice.
   const legacyUpdateDefault = typeof src.version !== 'number' || src.version < 3
 
@@ -329,8 +263,29 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
   const deviceId =
     typeof deviceIdRaw === 'string' && deviceIdRaw.length > 0 && deviceIdRaw.length < 512 ? deviceIdRaw : null
 
+  let look: Look
+  let presets: PresetState
+  let fpsLimitRaw: unknown = g.fpsLimit
+  let lyricsOffsetRaw: unknown = sp.lyricsOffsetMs
+  if (legacy) {
+    const v = isObj(src.visualizer) ? src.visualizer : {}
+    const ly = isObj(src.lyrics) ? src.lyrics : {}
+    look = legacyLook(src, base.look)
+    fpsLimitRaw = v.fpsLimit
+    lyricsOffsetRaw = ly.offsetMs
+    if (opts.isUpgrade) {
+      const id = newPresetId()
+      presets = { activeId: id, user: [{ id, name: MY_SETUP_NAME, look: validateLook(look) }] }
+    } else {
+      presets = { activeId: CLASSIC_PRESET_ID, user: [] }
+    }
+  } else {
+    look = validateLook(src.look, base.look)
+    presets = validatePresetState(src.presets)
+  }
+
   return {
-    version: 3,
+    version: 4,
     general: {
       startWithWindows: bool(g.startWithWindows, base.general.startWithWindows),
       startMinimized: bool(g.startMinimized, base.general.startMinimized),
@@ -344,47 +299,17 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       firstRunCompleted: bool(g.firstRunCompleted, base.general.firstRunCompleted),
       lastMode: oneOf<VisualMode>(g.lastMode, base.general.lastMode, VISUAL_MODES),
       checkForUpdates: legacyUpdateDefault ? true : bool(g.checkForUpdates, base.general.checkForUpdates),
-      autoHideUi: bool(g.autoHideUi, base.general.autoHideUi),
       keepScreenAwake: bool(g.keepScreenAwake, base.general.keepScreenAwake),
-      hardwareAcceleration: bool(g.hardwareAcceleration, base.general.hardwareAcceleration)
+      hardwareAcceleration: bool(g.hardwareAcceleration, base.general.hardwareAcceleration),
+      fpsLimit: oneOf<FpsLimit>(fpsLimitRaw, base.general.fpsLimit, FPS_LIMITS)
     },
     audio: {
       engine: oneOf<CaptureEngine>(a.engine, base.audio.engine, CAPTURE_ENGINES),
       deviceId: 'deviceId' in a ? deviceId : base.audio.deviceId,
       sensitivity: num(a.sensitivity, base.audio.sensitivity, L.sensitivity.min, L.sensitivity.max),
       fftSize: oneOf<FftSize>(a.fftSize, base.audio.fftSize, FFT_SIZES),
-      smoothing: num(a.smoothing, base.audio.smoothing, L.smoothing.min, L.smoothing.max),
-      decay: num(a.decay, base.audio.decay, L.decay.min, L.decay.max),
-      peakHold: bool(a.peakHold, base.audio.peakHold),
-      peakHoldMs: int(a.peakHoldMs, base.audio.peakHoldMs, L.peakHoldMs.min, L.peakHoldMs.max),
       minDb,
       maxDb
-    },
-    visualizer: {
-      barCount: int(v.barCount, base.visualizer.barCount, L.barCount.min, L.barCount.max),
-      glow: bool(v.glow, base.visualizer.glow),
-      reflection: bool(v.reflection, base.visualizer.reflection),
-      barWidth: num(v.barWidth, base.visualizer.barWidth, L.barWidth.min, L.barWidth.max),
-      barSpacing: num(v.barSpacing, base.visualizer.barSpacing, L.barSpacing.min, L.barSpacing.max),
-      showWaveform: bool(v.showWaveform, base.visualizer.showWaveform),
-      particles: bool(v.particles, base.visualizer.particles),
-      showAlbumArt: bool(v.showAlbumArt, base.visualizer.showAlbumArt),
-      fpsLimit: oneOf<FpsLimit>(v.fpsLimit, base.visualizer.fpsLimit, FPS_LIMITS),
-      showFps: bool(v.showFps, base.visualizer.showFps),
-      roundedBars: bool(v.roundedBars, base.visualizer.roundedBars),
-      mirror: bool(v.mirror, base.visualizer.mirror)
-    },
-    colors: {
-      mode: oneOf<ColorMode>(c.mode, base.colors.mode, COLOR_MODES),
-      primary: normalizeHexColor(c.primary, base.colors.primary),
-      secondary: normalizeHexColor(c.secondary, base.colors.secondary),
-      backgroundIntensity: num(
-        legacyBackgroundDefault ? 0 : c.backgroundIntensity,
-        base.colors.backgroundIntensity,
-        L.backgroundIntensity.min,
-        L.backgroundIntensity.max
-      ),
-      glowStrength: num(c.glowStrength, base.colors.glowStrength, L.glowStrength.min, L.glowStrength.max)
     },
     shortcuts: {
       switchVisualizer: shortcut(s.switchVisualizer, base.shortcuts.switchVisualizer),
@@ -393,29 +318,39 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       openSettings: shortcut(s.openSettings, base.shortcuts.openSettings),
       toggleAlwaysOnTop: shortcut(s.toggleAlwaysOnTop, base.shortcuts.toggleAlwaysOnTop),
       cycleColorMode: shortcut(s.cycleColorMode, base.shortcuts.cycleColorMode),
+      cyclePreset: shortcut(s.cyclePreset, base.shortcuts.cyclePreset),
       toggleUi: shortcut(s.toggleUi, base.shortcuts.toggleUi)
     },
-    lyrics: {
-      enabled: bool(ly.enabled, base.lyrics.enabled),
-      offsetMs: int(ly.offsetMs, base.lyrics.offsetMs, -10000, 10000),
-      fontSize: int(ly.fontSize, base.lyrics.fontSize, 16, 56),
-      lineGap: int(ly.lineGap, base.lyrics.lineGap, 0, 24),
-      opacity: num(ly.opacity, base.lyrics.opacity, 0.15, 1),
-      showContext: bool(ly.showContext, base.lyrics.showContext)
-    },
     spotify: {
-      showNextTrack: bool(sp.showNextTrack, base.spotify.showNextTrack)
-    }
+      lyricsOffsetMs: int(lyricsOffsetRaw, base.spotify.lyricsOffsetMs, L.lyricsOffsetMs.min, L.lyricsOffsetMs.max)
+    },
+    look,
+    presets
   }
 }
 
+const FLAT_SECTIONS = ['general', 'audio', 'shortcuts', 'spotify'] as const
+const LOOK_SECTIONS = ['bars', 'colors', 'effects', 'motion', 'overlay', 'lyrics'] as const
+
 /** Deep-merge a partial patch onto existing settings, then validate. */
 export function mergeSettings(current: Settings, patch: DeepPartial<Settings>): Settings {
+  const p = patch as Record<string, unknown>
   const merged: Record<string, unknown> = { version: current.version }
-  for (const section of ['general', 'audio', 'visualizer', 'colors', 'shortcuts', 'spotify', 'lyrics'] as const) {
+  for (const section of FLAT_SECTIONS) {
     const cur = current[section] as unknown as Record<string, unknown>
-    const p = (patch as Record<string, unknown>)[section]
-    merged[section] = isObj(p) ? { ...cur, ...p } : { ...cur }
+    merged[section] = isObj(p[section]) ? { ...cur, ...(p[section] as Record<string, unknown>) } : { ...cur }
+  }
+  const lookPatch = isObj(p.look) ? p.look : {}
+  const look: Record<string, unknown> = {}
+  for (const section of LOOK_SECTIONS) {
+    const cur = current.look[section] as unknown as Record<string, unknown>
+    look[section] = isObj(lookPatch[section]) ? { ...cur, ...(lookPatch[section] as Record<string, unknown>) } : { ...cur }
+  }
+  merged.look = look
+  const presetPatch = isObj(p.presets) ? p.presets : {}
+  merged.presets = {
+    activeId: 'activeId' in presetPatch ? presetPatch.activeId : current.presets.activeId,
+    user: Array.isArray(presetPatch.user) ? presetPatch.user : current.presets.user
   }
   return validateSettings(merged, current)
 }

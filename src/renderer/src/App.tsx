@@ -118,9 +118,9 @@ function exitFullscreen(): void {
 
 function cycleColorMode(): void {
   const { settings, update } = useSettingsStore.getState()
-  const i = COLOR_MODES.indexOf(settings.colors.mode)
+  const i = COLOR_MODES.indexOf(settings.look.colors.mode)
   const next = COLOR_MODES[(i + 1) % COLOR_MODES.length]
-  update({ colors: { mode: next } })
+  update({ look: { colors: { mode: next } } })
   useUiStore.getState().pushToast({ id: COLOR_MODE_TOAST_ID, kind: 'info', title: `Colour mode: ${COLOR_MODE_LABELS[next]}`, timeout: 1500 })
 }
 
@@ -189,14 +189,14 @@ export function App(): ReactElement {
   const fullscreen = useUiStore((s) => s.fullscreen)
   const uiHidden = useUiStore((s) => s.uiHidden)
   const fatalError = useUiStore((s) => s.fatalError)
-  const colors = useSettingsStore((s) => s.settings.colors)
+  const look = useSettingsStore((s) => s.settings.look)
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
-  const autoHideUi = useSettingsStore((s) => s.settings.general.autoHideUi)
+  const autoHideUi = useSettingsStore((s) => s.settings.look.overlay.autoHideUi)
 
   // Theme accent -> CSS variables for the whole chrome.
   useLayoutEffect(() => {
-    applyThemeCssVars(colors, artworkPalette)
-  }, [colors, artworkPalette])
+    applyThemeCssVars(look, artworkPalette)
+  }, [look, artworkPalette])
 
   useGlobalShortcuts()
 

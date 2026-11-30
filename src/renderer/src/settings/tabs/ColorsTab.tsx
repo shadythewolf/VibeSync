@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactElement } from 'react'
-import { COLOR_MODES, COLOR_MODE_LABELS, SETTINGS_LIMITS, type ColorSettings, type ColorMode } from '@shared/settings'
+import { COLOR_MODES, COLOR_MODE_LABELS, SETTINGS_LIMITS, type ColorMode } from '@shared/settings'
+import type { ThemeSource } from '@renderer/visualizer/theme'
 import { audioEngine } from '@renderer/audio'
 import { IconCheck } from '@renderer/components/icons'
 import { ColorInput } from '@renderer/components/ui/ColorInput'
@@ -13,7 +14,7 @@ import { SettingRow, SettingSlot, SettingsGroup } from '../SettingRow'
 
 const PREVIEW_BARS = 32
 
-function paletteGradient(colors: ColorSettings, palette: readonly string[] | null): string {
+function paletteGradient(colors: ThemeSource, palette: readonly string[] | null): string {
   const theme = resolveThemeImmediate(colors,palette)
   return `linear-gradient(90deg, ${theme.gradientStops.map(stop => `${stop.color} ${(stop.position*100).toFixed(2)}%`).join(', ')})`
 }
@@ -23,7 +24,7 @@ function paletteGradient(colors: ColorSettings, palette: readonly string[] | nul
  * frame (6 Hz slow subscription, DOM updated directly - no React re-render per update).
  */
 function LivePalettePreview(): ReactElement {
-  const colors = useSettingsStore((s) => s.settings.colors)
+  const colors = useSettingsStore((s) => s.settings.look)
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
   const gradient = useMemo(() => paletteGradient(colors, artworkPalette), [colors, artworkPalette])
   const barsRef = useRef<HTMLDivElement | null>(null)
@@ -48,7 +49,7 @@ function LivePalettePreview(): ReactElement {
   const bars = useMemo(() => Array.from({ length: PREVIEW_BARS }, (_, i) => i), [])
   return (
     <div className="gradient-preview" aria-label="Live colour preview" data-testid="color-preview">
-      <div className="gradient-preview__glow" style={{ background: gradient, opacity: 0.35 + 0.45 * colors.glowStrength }} />
+      <div className="gradient-preview__glow" style={{ background: gradient, opacity: 0.35 + 0.45 * colors.effects.glowStrength }} />
       <div className="gradient-preview__bar" style={{ background: gradient }} />
       <div className="gradient-preview__bars" ref={barsRef} aria-hidden="true">
         {bars.map((i) => (
@@ -60,13 +61,14 @@ function LivePalettePreview(): ReactElement {
 }
 
 export function ColorsTab(): ReactElement {
-  const colors = useSettingsStore((s) => s.settings.colors)
+  const look = useSettingsStore((s) => s.settings.look)
+  const colors = look.colors
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
   const update = useSettingsStore((s) => s.update)
   const L = SETTINGS_LIMITS
   const isCustom = colors.mode === 'custom'
 
-  const swatchFor = (mode: ColorMode): string => paletteGradient({ ...colors, mode }, artworkPalette)
+  const swatchFor = (mode: ColorMode): string => paletteGradient({ ...look, colors: { ...colors, mode } }, artworkPalette)
 
   return (
     <>
@@ -86,7 +88,7 @@ export function ColorsTab(): ReactElement {
                 aria-checked={active}
                 className={cx('palette-card', active && 'palette-card--active')}
                 data-testid={`color-mode-${mode}`}
-                onClick={() => update({ colors: { mode } })}
+                onClick={() => update({ look: { colors: { mode } } })}
               >
                 <span className="palette-card__swatch" style={{ background: swatchFor(mode) }} />
                 <span className="palette-card__name">
@@ -101,10 +103,10 @@ export function ColorsTab(): ReactElement {
 
       <SettingsGroup title="Custom colours" description={isCustom ? undefined : 'Select the Custom colour mode to edit these.'}>
         <SettingRow label="Primary" description="Low frequencies and the UI accent." disabled={!isCustom}>
-          <ColorInput label="Primary colour" value={colors.primary} disabled={!isCustom} onChange={(hex) => update({ colors: { primary: hex } })} />
+          <ColorInput label="Primary colour" value={colors.customStops[0]} disabled={!isCustom} onChange={(hex) => update({ look: { colors: { customStops: [hex, ...colors.customStops.slice(1)] } } })} />
         </SettingRow>
         <SettingRow label="Secondary" description="High frequencies and highlights." disabled={!isCustom}>
-          <ColorInput label="Secondary colour" value={colors.secondary} disabled={!isCustom} onChange={(hex) => update({ colors: { secondary: hex } })} />
+          <ColorInput label="Secondary colour" value={colors.customStops[1]} disabled={!isCustom} onChange={(hex) => update({ look: { colors: { customStops: [colors.customStops[0], hex, ...colors.customStops.slice(2)] } } })} />
         </SettingRow>
       </SettingsGroup>
 
@@ -117,7 +119,7 @@ export function ColorsTab(): ReactElement {
             max={L.backgroundIntensity.max}
             step={L.backgroundIntensity.step}
             format={formatPercent}
-            onChange={(v) => update({ colors: { backgroundIntensity: v } })}
+            onChange={(v) => update({ look: { colors: { backgroundIntensity: v } } })}
             description="Optional reactive background glow and vignette. Off by default for a near-black background."
             data-testid="setting-backgroundIntensity"
           />
@@ -125,12 +127,12 @@ export function ColorsTab(): ReactElement {
         <SettingSlot>
           <Slider
             label="Glow strength"
-            value={colors.glowStrength}
+            value={look.effects.glowStrength}
             min={L.glowStrength.min}
             max={L.glowStrength.max}
             step={L.glowStrength.step}
             format={formatPercent}
-            onChange={(v) => update({ colors: { glowStrength: v } })}
+            onChange={(v) => update({ look: { effects: { glowStrength: v } } })}
             description="Neon bloom around bars, rings and text."
             data-testid="setting-glowStrength"
           />

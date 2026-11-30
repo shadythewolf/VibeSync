@@ -20,7 +20,19 @@
  */
 import type { AnalysisFrame } from '@renderer/audio'
 import type { DrawContext, ModeRenderer, ResolvedTheme } from '@renderer/visualizer/types'
-import type { VisualizerSettings } from '@shared/settings'
+import type { Look, LookBars, LookEffects } from '@shared/look'
+
+/** Flat view of the bar and effect parts of the Look, stable per Look object. */
+type VisualizerSettings = LookBars & LookEffects
+const viewCache = new WeakMap<Look, VisualizerSettings>()
+function visualizerView(look: Look): VisualizerSettings {
+  let v = viewCache.get(look)
+  if (!v) {
+    v = { ...look.bars, ...look.effects }
+    viewCache.set(look, v)
+  }
+  return v
+}
 import { ParticleSystem } from './particles'
 
 /** Bar layer -> glow layer downscale factor. */
@@ -160,7 +172,7 @@ export class VisualizerRenderer implements ModeRenderer {
     if (width !== this.width || height !== this.height || dc.dpr !== this.dpr) this.resize(width, height, dc.dpr)
     if (this.width < 2 || this.height < 2) return
 
-    const vs = settings.visualizer
+    const vs = visualizerView(settings.look)
     const n = frame.bars.length
     this.ensureLayout(theme, vs, n)
     this.ensureGlowSprites(theme)

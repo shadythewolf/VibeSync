@@ -148,6 +148,7 @@ function StatusCard(): ReactElement {
 
 export function AudioTab(): ReactElement {
   const audio = useSettingsStore((s) => s.settings.audio)
+  const motion = useSettingsStore((s) => s.settings.look.motion)
   const update = useSettingsStore((s) => s.update)
   const devices = useAudioStatusStore((s) => s.devices)
   const L = SETTINGS_LIMITS
@@ -236,12 +237,12 @@ export function AudioTab(): ReactElement {
         <SettingSlot>
           <Slider
             label="Smoothing"
-            value={audio.smoothing}
+            value={motion.smoothing}
             min={L.smoothing.min}
             max={L.smoothing.max}
             step={L.smoothing.step}
             format={formatPercent}
-            onChange={(v) => update({ audio: { smoothing: v } })}
+            onChange={(v) => update({ look: { motion: { smoothing: v } } })}
             description="Temporal averaging of the spectrum. Higher is calmer, lower is snappier."
             data-testid="setting-smoothing"
           />
@@ -249,12 +250,12 @@ export function AudioTab(): ReactElement {
         <SettingSlot>
           <Slider
             label="Decay"
-            value={audio.decay}
+            value={motion.decay}
             min={L.decay.min}
             max={L.decay.max}
             step={L.decay.step}
             format={formatPercent}
-            onChange={(v) => update({ audio: { decay: v } })}
+            onChange={(v) => update({ look: { motion: { decay: v } } })}
             description="How quickly bars fall when the signal drops."
             data-testid="setting-decay"
           />
@@ -263,18 +264,18 @@ export function AudioTab(): ReactElement {
 
       <SettingsGroup title="Peaks & range">
         <SettingRow label="Peak hold" description="Show a marker at each bar's recent maximum." htmlFor="audio-peakHold">
-          <Toggle id="audio-peakHold" checked={audio.peakHold} onChange={(v) => update({ audio: { peakHold: v } })} data-testid="setting-peakHold" />
+          <Toggle id="audio-peakHold" checked={motion.peakHold} onChange={(v) => update({ look: { motion: { peakHold: v } } })} data-testid="setting-peakHold" />
         </SettingRow>
         <SettingSlot>
           <Slider
             label="Peak hold time"
-            value={audio.peakHoldMs}
+            value={motion.peakHoldMs}
             min={L.peakHoldMs.min}
             max={L.peakHoldMs.max}
             step={L.peakHoldMs.step}
             format={(v) => `${Math.round(v)} ms`}
-            disabled={!audio.peakHold}
-            onChange={(v) => update({ audio: { peakHoldMs: Math.round(v) } })}
+            disabled={!motion.peakHold}
+            onChange={(v) => update({ look: { motion: { peakHoldMs: Math.round(v) } } })}
             data-testid="setting-peakHoldMs"
           />
         </SettingSlot>

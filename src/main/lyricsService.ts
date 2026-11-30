@@ -53,7 +53,7 @@ export class LyricsService {
   getQueue(): SpotifyQueueState { return this.queueState }
 
   private publishQueue(): void {
-    this.queueState = settingsStore.get().spotify.showNextTrack && this.bridgeQueue ? this.bridgeQueue : { ...EMPTY_SPOTIFY_QUEUE }
+    this.queueState = settingsStore.get().look.overlay.showNextTrack && this.bridgeQueue ? this.bridgeQueue : { ...EMPTY_SPOTIFY_QUEUE }
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) win.webContents.send(IPC.spotifyQueueChanged, this.queueState)
     }
@@ -70,12 +70,12 @@ export class LyricsService {
   start(): void {
     this.unsubscribe = this.metadata.subscribe((track) => this.onTrack(track))
     this.unsubscribeSettings = settingsStore.subscribe((next, prev) => {
-      if (next.spotify.showNextTrack !== prev.spotify.showNextTrack) {
+      if (next.look.overlay.showNextTrack !== prev.look.overlay.showNextTrack) {
         this.publishQueue()
-        if (next.spotify.showNextTrack && this.queueArtworkUrl) void this.loadBridgeArtwork(this.queueArtworkUrl)
+        if (next.look.overlay.showNextTrack && this.queueArtworkUrl) void this.loadBridgeArtwork(this.queueArtworkUrl)
       }
-      if (next.lyrics.enabled === prev.lyrics.enabled) return
-      this.send({ type: 'config', enabled: next.lyrics.enabled, requestSnapshots: true })
+      if (next.look.lyrics.enabled === prev.look.lyrics.enabled) return
+      this.send({ type: 'config', enabled: next.look.lyrics.enabled, requestSnapshots: true })
       this.bridgeLyrics.clear()
       this.currentKey = ''
       this.onTrack(this.metadata.getTrack())
@@ -99,7 +99,7 @@ export class LyricsService {
       this.expectsPlayback = false
       log('info', 'Spotify bridge connected')
       this.publish({ bridgeConnected: true, bridgeVersion: null, bridgeNeedsUpdate: true, error: null })
-      this.send({ type: 'config', enabled: settingsStore.get().lyrics.enabled, requestSnapshots: true })
+      this.send({ type: 'config', enabled: settingsStore.get().look.lyrics.enabled, requestSnapshots: true })
       socket.on('pong', () => {
         if (this.socket === socket) this.lastPong = Date.now()
       })
@@ -226,7 +226,7 @@ export class LyricsService {
       this.bridgeQueue = queue ? { ...queue, nextTrack: queue.nextTrack ? { ...queue.nextTrack,
         artworkUrl: this.queueArtworkUrl ? this.bridgeArtwork.get(this.queueArtworkUrl) ?? null : null } : null } : null
       this.publishQueue()
-      if (this.queueArtworkUrl && settingsStore.get().spotify.showNextTrack) void this.loadBridgeArtwork(this.queueArtworkUrl)
+      if (this.queueArtworkUrl && settingsStore.get().look.overlay.showNextTrack) void this.loadBridgeArtwork(this.queueArtworkUrl)
       if (queue) this.queueExpiry = setTimeout(() => this.clearBridgeQueue(), 10000)
       return
     }
@@ -249,7 +249,7 @@ export class LyricsService {
     // Legacy extensions may still send track packets. Only their lyrics are consumed.
     if (!['lyrics', 'track'].includes(String(packet.type)) || typeof packet.trackId !== 'string' || !/^[a-zA-Z0-9]{22}$/.test(packet.trackId)) return
     if (!['loading', 'resolved', 'disabled'].includes(String(packet.lyricsStatus))) return
-    if (!settingsStore.get().lyrics.enabled) return
+    if (!settingsStore.get().look.lyrics.enabled) return
     const entry = { status: String(packet.lyricsStatus), lines: sanitizeLines(packet.lines) }
     this.bridgeLyrics.delete(packet.trackId)
     this.bridgeLyrics.set(packet.trackId, entry)
@@ -283,8 +283,8 @@ export class LyricsService {
     const gen = ++this.generation
     this.abort?.abort()
     if (this.fallbackTimer) clearTimeout(this.fallbackTimer)
-    this.publish({ trackId: track.trackId, lines: [], source: null, status: key && settingsStore.get().lyrics.enabled ? 'loading' : 'idle', error: null })
-    if (!key || !settingsStore.get().lyrics.enabled) return
+    this.publish({ trackId: track.trackId, lines: [], source: null, status: key && settingsStore.get().look.lyrics.enabled ? 'loading' : 'idle', error: null })
+    if (!key || !settingsStore.get().look.lyrics.enabled) return
     const buffered = track.trackId.startsWith('spotify:') ? this.bridgeLyrics.get(track.trackId.slice(8)) : undefined
     if (buffered && this.applyBridgeLyrics(buffered)) return
     // Give the desktop bridge first opportunity, including its asynchronous Spotify request.

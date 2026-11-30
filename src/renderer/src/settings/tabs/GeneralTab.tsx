@@ -22,6 +22,7 @@ const FULLSCREEN_OPTIONS: { value: FullscreenBehavior; label: string }[] = [
 
 export function GeneralTab(): ReactElement {
   const general = useSettingsStore((s) => s.settings.general)
+  const autoHideUi = useSettingsStore((s) => s.settings.look.overlay.autoHideUi)
   const update = useSettingsStore((s) => s.update)
   const { info } = useAppInfo()
   const [confirmReset, setConfirmReset] = useState(false)
@@ -105,7 +106,7 @@ export function GeneralTab(): ReactElement {
           description="Hide the title bar and overlays after 3 seconds without mouse movement in Visualizer mode and in fullscreen."
           htmlFor="general-autoHideUi"
         >
-          <Toggle id="general-autoHideUi" checked={general.autoHideUi} onChange={(v) => update({ general: { autoHideUi: v } })} data-testid="setting-autoHideUi" />
+          <Toggle id="general-autoHideUi" checked={autoHideUi} onChange={(v) => update({ look: { overlay: { autoHideUi: v } } })} data-testid="setting-autoHideUi" />
         </SettingRow>
       </SettingsGroup>
 

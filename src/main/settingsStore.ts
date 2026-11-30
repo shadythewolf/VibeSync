@@ -20,6 +20,7 @@ import {
   type DeepPartial,
   type Settings
 } from '../shared/settings'
+import { CLASSIC_PRESET_ID } from '../shared/presets'
 import type { AppError } from '../shared/types'
 import { makeError } from './errors'
 import { describeError, log } from './logger'
@@ -53,7 +54,7 @@ class SettingsStore {
       try {
         const raw = readFileSync(path, 'utf8')
         const parsed: unknown = JSON.parse(raw)
-        this.settings = validateSettings(parsed)
+        this.settings = validateSettings(parsed, DEFAULT_SETTINGS, { isUpgrade: true })
         this.lastWritten = this.serialize()
         // Persist the normalised form when the file was hand-edited or from another version.
         if (JSON.stringify(this.settings) !== JSON.stringify(parsed)) this.scheduleSave()
@@ -96,11 +97,15 @@ class SettingsStore {
     return next
   }
 
-  /** Restore defaults but keep `firstRunCompleted` so the setup dialog does not reappear. */
+  /**
+   * Restore defaults (and the Classic look) but keep `firstRunCompleted` so the setup dialog
+   * does not reappear, and keep the user's saved presets.
+   */
   reset(): Settings {
     const prev = this.settings
     const next = cloneSettings(DEFAULT_SETTINGS)
     next.general.firstRunCompleted = true
+    next.presets = { activeId: CLASSIC_PRESET_ID, user: prev.presets.user }
     this.commit(next, prev)
     log('info', 'Settings reset to defaults')
     return next

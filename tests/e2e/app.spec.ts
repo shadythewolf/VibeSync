@@ -150,10 +150,10 @@ test.describe('VibeSync desktop app', () => {
       await expect(fps).toBeChecked()
 
       // The renderer debounces (80 ms) and the main process saves atomically (150 ms).
-      await expect.poll(() => readSettingsFile(userDataDir)?.visualizer.barCount, {
+      await expect.poll(() => readSettingsFile(userDataDir)?.look.bars.barCount, {
         message: 'barCount should reach settings.json'
       }).toBe(target)
-      await expect.poll(() => readSettingsFile(userDataDir)?.visualizer.showFps).toBe(true)
+      await expect.poll(() => readSettingsFile(userDataDir)?.look.overlay.showFps).toBe(true)
       await expect.poll(() => readSettingsFile(userDataDir)?.general.lastMode).toBe('visualizer')
     } finally {
       await first.close()
@@ -171,7 +171,7 @@ test.describe('VibeSync desktop app', () => {
       await expect(page.getByTestId('setting-showFps')).toBeChecked()
 
       const onDisk = readSettingsFile(userDataDir)
-      expect(onDisk?.visualizer.barCount).toBe(target)
+      expect(onDisk?.look.bars.barCount).toBe(target)
       expect(onDisk?.general.lastMode).toBe('visualizer')
     } finally {
       await second.close()

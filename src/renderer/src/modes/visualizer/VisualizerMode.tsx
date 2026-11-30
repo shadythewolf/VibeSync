@@ -14,7 +14,7 @@ import './visualizer.css'
 const createRenderer = (): VisualizerRenderer => new VisualizerRenderer()
 
 export function VisualizerMode(): JSX.Element {
-  const lyrics = useSettingsStore(s => s.settings.lyrics)
+  const lyrics = useSettingsStore(s => s.settings.look.lyrics)
   const hasLyrics = useLyricsStore(s => s.state.lines.length > 0)
   return (
     <div className={`viz${lyrics.enabled && hasLyrics ? " viz--lyrics" : ""}`} style={{ "--lyrics-height": `${Math.round(lyrics.fontSize * (lyrics.showContext ? 4.1 : 1.6) + lyrics.lineGap * (lyrics.showContext ? 2 : 0) + 20)}px` } as React.CSSProperties} data-testid="mode-visualizer">
