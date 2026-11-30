@@ -77,9 +77,11 @@
   --dur-slow: 250ms;
 
   /* type */
-  --font: 'Segoe UI Variable Display', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
-  --font-text: 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
-  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Segoe UI Mono', ui-monospace, monospace;
+  /* No system-ui: on Linux it resolves to the desktop UI font, which can be anything
+     (a pixel font, a novelty font). Name real sans faces and end on the generic family. */
+  --font: 'Segoe UI Variable Display', 'Segoe UI', Inter, -apple-system, 'Noto Sans', 'Adwaita Sans', Cantarell, 'DejaVu Sans', sans-serif;
+  --font-text: 'Segoe UI Variable Text', 'Segoe UI', Inter, -apple-system, 'Noto Sans', 'Adwaita Sans', Cantarell, 'DejaVu Sans', sans-serif;
+  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, Menlo, 'Noto Sans Mono', 'DejaVu Sans Mono', monospace;
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;

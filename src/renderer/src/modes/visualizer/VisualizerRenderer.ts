@@ -33,6 +33,8 @@ const GLOW_BUCKETS = 24
 const MAX_ZOOM = 1.06
 /** Tallest bar as a fraction of the canvas height. */
 const BAR_AREA = 0.7
+/** Empty space kept above the tallest possible bar (title bar is 40 px in fullscreen). */
+const TOP_CLEARANCE = 64
 const PARTICLE_CAPACITY = 240
 /** Longest dt (s) we integrate; anything longer is a hitch/resume and is clamped. */
 const MAX_DT = 0.1
@@ -248,10 +250,6 @@ export class VisualizerRenderer implements ModeRenderer {
     const w = this.width
     const h = this.height
     const L = this.layout
-    L.baseY = Math.round(h * (vs.reflection ? 0.74 : 0.9))
-    L.maxBarH = Math.max(1, Math.min(Math.round(h * BAR_AREA), L.baseY - Math.round(h * 0.05)))
-    L.top = L.baseY - L.maxBarH
-    L.reflH = vs.reflection ? Math.max(0, Math.min(h - L.baseY, Math.round(L.maxBarH * 0.45))) : 0
     L.inset=(w-w/MAX_ZOOM)*0.5+Math.min(4,w*0.01)
     const usableWidth=Math.max(1,w-2*L.inset)
     const span = vs.mirror ? usableWidth * 0.5 : usableWidth
@@ -259,6 +257,15 @@ export class VisualizerRenderer implements ModeRenderer {
     L.barW = Math.max(1, L.slot * vs.barWidth - vs.barSpacing)
     L.pad = (L.slot - L.barW) * 0.5
     L.capH = Math.max(2, Math.min(4, Math.round(L.barW * 0.3)))
+
+    L.baseY = Math.round(h * (vs.reflection ? 0.8 : 0.9))
+    // The tallest bar, its peak cap and the bass zoom (scaled around the baseline) must all
+    // stay below TOP_CLEARANCE: in fullscreen the title bar floats over the top of the stage.
+    const clearance = Math.max(TOP_CLEARANCE, Math.round(h * 0.08))
+    const fit = Math.floor((L.baseY - clearance) / MAX_ZOOM) - L.capH - 2
+    L.maxBarH = Math.max(1, Math.min(Math.round(h * BAR_AREA), fit))
+    L.top = L.baseY - L.maxBarH
+    L.reflH = vs.reflection ? Math.max(0, Math.min(h - L.baseY, Math.round(L.maxBarH * 0.45))) : 0
 
     const b = this.barCtx
     // Vertical sheen: hot tips, grounded base (applied with source-atop over the bars).
