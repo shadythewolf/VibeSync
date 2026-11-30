@@ -11,6 +11,7 @@ export function Lyrics(): JSX.Element | null {
   const state = useLyricsStore(s => s.state)
   const settings = useSettingsStore(s => s.settings.look.lyrics)
   const offsetMs = useSettingsStore(s => s.settings.spotify.lyricsOffsetMs)
+  const uiScale = useSettingsStore(s => s.settings.look.overlay.uiScale)
   const track = useTrackStore(s => s.track)
   const [index, setIndex] = useState(-1)
   const matches = state.trackId === track.trackId
@@ -31,7 +32,7 @@ export function Lyrics(): JSX.Element | null {
   if (!settings.enabled || !matches || !state.lines.length) return null
   const line = state.lines[index]
   return (
-    <div className="viz-lyrics" data-testid="lyrics" style={{ fontSize: settings.fontSize, gap: settings.lineGap, opacity: settings.opacity }} aria-label="Synchronized lyrics">
+    <div className="viz-lyrics" data-testid="lyrics" style={{ fontSize: Math.round(settings.fontSize * uiScale), gap: settings.lineGap, opacity: settings.opacity }} aria-label="Synchronized lyrics">
       {settings.showContext && <div className="viz-lyrics__context" data-testid="lyrics-previous">{state.lines[index - 1]?.text || '\u00a0'}</div>}
       <div className="viz-lyrics__current" data-testid="lyrics-current">{line?.text || '\u00a0'}</div>
       {settings.showContext && <div className="viz-lyrics__context" data-testid="lyrics-next">{state.lines[index + 1]?.text || '\u00a0'}</div>}

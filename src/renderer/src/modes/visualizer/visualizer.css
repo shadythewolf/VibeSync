@@ -291,3 +291,47 @@
 
 /* Wrapped credits stay above the lyrics area. Short credits retain their position. */
 .viz--lyrics .viz-track--wrapped { bottom: calc(var(--lyrics-height) + 38px); }
+
+/* ---- Look: overlay scale, font and track position ---------------------------- */
+.viz-track,
+.viz-next,
+.viz-fps {
+  zoom: var(--overlay-scale, 1);
+}
+.viz:not([data-overlay-font='default']) :is(.viz-track__title, .viz-track__artist, .viz-track__album, .viz-next, .viz-lyrics) {
+  font-family: var(--overlay-font);
+}
+
+.viz-track--center {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  max-width: min(70vw, 900px);
+  text-align: center;
+}
+.viz-track--center .viz-track__text { flex: 0 1 auto; }
+.viz-track--center .viz-track__fit { transform-origin: center center; }
+.viz-overlay--next .viz-track--center {
+  right: auto;
+  max-width: calc(100vw - 2 * (var(--next-width) + 56px));
+}
+
+.viz-track--right {
+  left: clamp(150px, 10vw, 210px);
+  right: clamp(30px, 2vw, 54px);
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.viz-track--right .viz-track__fit { transform-origin: right center; }
+.viz-overlay--next .viz-track--right {
+  left: calc(var(--next-width) + 56px);
+  right: clamp(30px, 2vw, 54px);
+}
+.viz-overlay--next-left .viz-next {
+  right: auto;
+  left: 28px;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .viz-track--right { left: 112px; right: 20px; }
+  .viz-overlay--next-left .viz-next { left: 20px; }
+}
