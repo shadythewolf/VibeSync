@@ -8,6 +8,7 @@
  * Renderer: only ever talks to `window.vibedeck`, never to ipcRenderer directly.
  */
 import type { LyricsState } from './lyrics'
+import type { Look } from './look'
 import type { CaptureEngine, DeepPartial, Settings } from './settings'
 import type {
   AppInfo,
@@ -33,6 +34,9 @@ export const IPC = {
   settingsReset: 'settings:reset',
   // settings (event main -> renderer)
   settingsChanged: 'settings:changed',
+  // look presets: file dialogs (invoke)
+  lookExport: 'look:export',
+  lookImport: 'look:import',
 
   // audio (invoke)
   audioGetStatus: 'audio:get-status',
@@ -102,12 +106,24 @@ export interface PcmWire {
   receivedAt: number
 }
 
+export type LookFileResult = { ok: true } | { ok: false; canceled: true } | { ok: false; canceled?: false; error: string }
+export type LookImportResult =
+  | { ok: true; name: string; look: Look }
+  | { ok: false; canceled: true }
+  | { ok: false; canceled?: false; error: string }
+
 export interface VibeDeckApi {
   settings: {
     get(): Promise<Settings>
     set(patch: DeepPartial<Settings>): Promise<Settings>
     reset(): Promise<Settings>
     onChange(cb: (settings: Settings) => void): Unsubscribe
+  }
+  look: {
+    /** Save dialog, then write the look as a .vibesync-look.json file. */
+    export(name: string, look: Look): Promise<LookFileResult>
+    /** Open dialog, then read and validate a look file. */
+    import(): Promise<LookImportResult>
   }
   audio: {
     getStatus(): Promise<AudioStatus>

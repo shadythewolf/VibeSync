@@ -5,7 +5,7 @@
 import type { LyricsState } from '../shared/lyrics'
 import { contextBridge, ipcRenderer } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import { IPC, type PcmWire, type VibeDeckApi } from '../shared/ipc'
+import { IPC, type LookFileResult, type LookImportResult, type PcmWire, type VibeDeckApi } from '../shared/ipc'
 import type { CaptureEngine, DeepPartial, Settings } from '../shared/settings'
 import type {
   AppInfo,
@@ -55,6 +55,10 @@ const api: VibeDeckApi = {
     set: (patch: DeepPartial<Settings>) => ipcRenderer.invoke(IPC.settingsSet, patch) as Promise<Settings>,
     reset: () => ipcRenderer.invoke(IPC.settingsReset) as Promise<Settings>,
     onChange: (cb) => on<Settings>(IPC.settingsChanged, cb)
+  },
+  look: {
+    export: (name, look) => ipcRenderer.invoke(IPC.lookExport, name, look) as Promise<LookFileResult>,
+    import: () => ipcRenderer.invoke(IPC.lookImport) as Promise<LookImportResult>
   },
   audio: {
     getStatus: () => ipcRenderer.invoke(IPC.audioGetStatus) as Promise<AudioStatus>,
