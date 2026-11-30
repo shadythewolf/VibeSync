@@ -24,6 +24,7 @@ export const SHORTCUT_ACTIONS: readonly ActionSpec[] = [
   { key: 'openSettings', label: 'Settings', description: 'Open or close this panel.' },
   { key: 'toggleAlwaysOnTop', label: 'Always on top', description: 'Pin the window above other apps.' },
   { key: 'cycleColorMode', label: 'Cycle colour mode', description: 'Step through the colour palettes.' },
+  { key: 'cyclePreset', label: 'Next preset', description: 'Switch to the next look preset.' },
   { key: 'toggleUi', label: 'Hide / show overlay', description: 'Toggle the title bar and overlays.' }
 ]
 
