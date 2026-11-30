@@ -290,7 +290,8 @@
 }
 
 /* Wrapped credits stay above the lyrics area. Short credits retain their position. */
-.viz--lyrics .viz-track--wrapped { bottom: calc(var(--lyrics-height) + 38px); }
+/* .viz-track is zoomed by --overlay-scale, which also scales this offset: divide it back out. */
+.viz--lyrics .viz-track--wrapped { bottom: calc((var(--lyrics-height) + 38px) / var(--overlay-scale, 1)); }
 
 /* ---- Look: overlay scale, font and track position ---------------------------- */
 .viz-track,

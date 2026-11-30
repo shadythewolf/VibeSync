@@ -282,6 +282,25 @@ describe('schema v4 migration', () => {
     expect(mergeSettings(cur, { presets: { activeId: null } }).presets.user).toHaveLength(1)
   })
 
+  it('treats a v4 file that lost or stringified its version as v4', () => {
+    for (const version of [undefined, '4']) {
+      const s = validateSettings(
+        { version, look: { bars: { barCount: 30 } }, presets: { activeId: 'user:a', user: [{ id: 'user:a', name: 'A', look: {} }] } },
+        DEFAULT_SETTINGS,
+        { isUpgrade: true }
+      )
+      expect(s.presets.user.map((p) => p.name)).toEqual(['A'])
+      expect(s.presets.activeId).toBe('user:a')
+      expect(s.look.bars.barCount).toBe(30)
+    }
+  })
+
+  it('moves Next preset off a key another shortcut already uses', () => {
+    expect(validateSettings({ shortcuts: { cycleColorMode: 'P' } }).shortcuts.cyclePreset).toBe('Shift+P')
+    expect(validateSettings({ shortcuts: { cycleColorMode: 'P', toggleUi: 'Shift+P' } }).shortcuts.cyclePreset).toBe('Ctrl+Shift+P')
+    expect(validateSettings({ version: 4, shortcuts: { cyclePreset: 'H' } }).shortcuts.cyclePreset).toBe('P')
+  })
+
   it('new shortcut cyclePreset defaults to P', () => {
     expect(DEFAULT_SETTINGS.shortcuts.cyclePreset).toBe('P')
     expect(validateSettings({ shortcuts: { cyclePreset: 'Ctrl+p' } }).shortcuts.cyclePreset).toBe('Ctrl+P')

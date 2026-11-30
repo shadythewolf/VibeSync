@@ -62,8 +62,7 @@ const LEVEL_PEAK_FALL_PER_S = 1.0
 const CLIP_THRESHOLD = 0.99
 const CLIP_HOLD_MS = 400
 
-/** Bar peak markers fall at this many full-scale units per second once the hold expires. */
-/** Fallback peak fall speed when the Look value is unusable. */
+/** Fallback peak fall speed (full-scale units per second) when the Look value is unusable. */
 const BAR_PEAK_FALL_PER_S = 1.2
 
 /** Band energies: attack retains this fraction of the gap per 60 fps frame. */

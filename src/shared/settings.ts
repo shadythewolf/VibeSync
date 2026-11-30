@@ -252,7 +252,10 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
   const a = isObj(src.audio) ? src.audio : {}
   const s = isObj(src.shortcuts) ? src.shortcuts : {}
   const sp = isObj(src.spotify) ? src.spotify : {}
-  const legacy = typeof src.version !== 'number' || src.version < 4
+  // Pre-v4 = an explicit older version, or no usable version and no v4 `look` section (so a
+  // hand-edited v4 file that lost its version is not migrated again).
+  const numericVersion = typeof src.version === 'number' ? src.version : typeof src.version === 'string' ? Number(src.version) : NaN
+  const legacy = Number.isFinite(numericVersion) ? numericVersion < 4 : !isObj(src.look)
   const L = SETTINGS_LIMITS
   // Before v3 the update toggle was disabled (no feed), so a stored `false` was never a user choice.
   const legacyUpdateDefault = typeof src.version !== 'number' || src.version < 3
@@ -286,7 +289,7 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     presets = validatePresetState(src.presets)
   }
 
-  return {
+  const result: Settings = {
     version: 4,
     general: {
       startWithWindows: bool(g.startWithWindows, base.general.startWithWindows),
@@ -320,7 +323,7 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
       openSettings: shortcut(s.openSettings, base.shortcuts.openSettings),
       toggleAlwaysOnTop: shortcut(s.toggleAlwaysOnTop, base.shortcuts.toggleAlwaysOnTop),
       cycleColorMode: shortcut(s.cycleColorMode, base.shortcuts.cycleColorMode),
-      cyclePreset: shortcut(s.cyclePreset, base.shortcuts.cyclePreset),
+      cyclePreset: '',
       toggleUi: shortcut(s.toggleUi, base.shortcuts.toggleUi)
     },
     spotify: {
@@ -329,6 +332,19 @@ export function validateSettings(input: unknown, base: Settings = DEFAULT_SETTIN
     look,
     presets
   }
+  result.shortcuts.cyclePreset = freePresetShortcut(shortcut(s.cyclePreset, base.shortcuts.cyclePreset), result.shortcuts)
+  return result
+}
+
+const PRESET_SHORTCUT_FALLBACKS = ['P', 'Shift+P', 'Ctrl+Shift+P', 'Alt+P']
+
+/** "Next preset" was added later: if its key is already used by another action, pick a free one. */
+function freePresetShortcut(wanted: string, all: ShortcutSettings): string {
+  const taken = new Set(
+    (Object.keys(all) as (keyof ShortcutSettings)[]).filter((k) => k !== 'cyclePreset').map((k) => all[k])
+  )
+  if (!taken.has(wanted)) return wanted
+  return PRESET_SHORTCUT_FALLBACKS.find((k) => !taken.has(k)) ?? wanted
 }
 
 const FLAT_SECTIONS = ['general', 'audio', 'shortcuts', 'spotify'] as const

@@ -21,6 +21,8 @@
 import type { AnalysisFrame } from '@renderer/audio'
 import type { DrawContext, ModeRenderer, ResolvedTheme } from '@renderer/visualizer/types'
 import type { Look, LookBars, LookEffects } from '@shared/look'
+import { computeBarLayout, type BarLayout } from './layout'
+import { ParticleSystem, particleBudget, particleLiveCap } from './particles'
 
 /** Flat view of the bar and effect parts of the Look, stable per Look object. */
 type VisualizerSettings = LookBars & LookEffects
@@ -33,8 +35,6 @@ function visualizerView(look: Look): VisualizerSettings {
   }
   return v
 }
-import { computeBarLayout, type BarLayout } from './layout'
-import { ParticleSystem, particleLiveCap } from './particles'
 
 /** Bar layer -> glow layer downscale factor. */
 const GLOW_DOWNSCALE = 4
@@ -542,17 +542,12 @@ export class VisualizerRenderer implements ModeRenderer {
       return
     }
     const energy = clamp01(frame.bassImpact * 0.7 + frame.loudness * 0.5)
-    let toSpawn = 0
-    if (frame.beat) toSpawn += 8 + Math.round(16 * energy)
+    const burst = frame.beat ? 8 + Math.round(16 * energy) : 0
     // Sustained bass keeps a trickle of particles rising.
     const rate = this.bass > 0.4 ? (this.bass - 0.4) * 55 : 0
-    this.spawnAcc += rate * this.dt
-    if (this.spawnAcc > 6) this.spawnAcc = 6
-    while (this.spawnAcc >= 1) {
-      this.spawnAcc -= 1
-      toSpawn++
-    }
-    toSpawn = Math.round(toSpawn * this.particleAmount)
+    const budget = particleBudget(this.spawnAcc, burst, rate, this.dt, this.particleAmount)
+    this.spawnAcc = budget.acc
+    const toSpawn = budget.count
     if (toSpawn === 0) return
 
     const L = this.layout

@@ -4,6 +4,7 @@
  * strings per bar per frame.
  */
 import type { ColorMode, Look, LookColors } from '@shared/look'
+import type { ArtworkPalette, ResolvedTheme } from './types'
 
 /** What the theme is resolved from: the colour and effect parts of the Look. */
 export type ThemeSource = Pick<Look, 'colors' | 'effects'>
@@ -19,7 +20,6 @@ function flat(src: ThemeSource): ColorSettings {
   }
   return f
 }
-import type { ArtworkPalette, ResolvedTheme } from './types'
 
 export const PALETTES: Record<Exclude<ColorMode, 'custom' | 'albumArt'>, string[]> = {
   rainbow: ['#FF3B3B', '#FF9F1C', '#FFE600', '#2BFF88', '#00E5FF', '#3B6BFF', '#B44CFF', '#FF3BD4'],
