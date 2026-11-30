@@ -103,6 +103,15 @@ export function BarsSection(): ReactElement {
           description="Tallest bar as a share of the window. Bars always stay clear of the title bar."
           testId="setting-barHeight"
         />
+        <LookSlider
+          section="bars"
+          field="position"
+          limit="position"
+          label="Position"
+          format={formatPercent}
+          description="Where the bars stand, from the top of the window. Lower values move the spectrum up."
+          testId="setting-barPosition"
+        />
       </SettingsGroup>
       <SettingsGroup title="Shape">
         <LookToggle section="bars" field="roundedBars" label="Rounded bars" description="Soft capsule caps instead of flat tops." />

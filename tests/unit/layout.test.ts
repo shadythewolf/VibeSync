@@ -8,9 +8,9 @@ describe('computeBarLayout', () => {
   it('keeps the zoomed tallest bar below the title bar', () => {
     for (const [w, h] of [[1280, 720], [1920, 1080], [800, 480]]) {
       for (const reflection of [true, false]) {
-        for (const height of [0.3, 0.85]) {
+        for (const height of [0.3, 0.85]) for (const position of [0.6, 0.92]) {
           for (const beatZoom of [0, 0.15]) {
-            const l = computeBarLayout(w, h, bars({ reflection, height }), beatZoom)
+            const l = computeBarLayout(w, h, bars({ reflection, height, position }), beatZoom)
             const clearance = Math.max(TOP_CLEARANCE, Math.round(h * 0.08))
             expect(l.baseY - (l.maxBarH + l.capH) * (1 + beatZoom)).toBeGreaterThanOrEqual(clearance)
           }
@@ -27,8 +27,14 @@ describe('computeBarLayout', () => {
     }
   })
 
-  it('Classic matches the previous constants', () => {
-    // Value of the pre-extraction code (BAR_AREA 0.7, MAX_ZOOM 1.06) at 1920x1080.
-    expect(computeBarLayout(1920, 1080, DEFAULT_LOOK.bars, 0.06).maxBarH).toBe(727)
+  it('Classic sits at the original position (baseline 74% with reflection)', () => {
+    const l = computeBarLayout(1920, 1080, DEFAULT_LOOK.bars, 0.06)
+    expect(l.baseY).toBe(799)
+    expect(l.maxBarH).toBe(666)
+  })
+
+  it('position moves the baseline', () => {
+    expect(computeBarLayout(1920, 1080, bars({ position: 0.8 }), 0.06).baseY).toBe(864)
+    expect(computeBarLayout(1920, 1080, bars({ position: 0.9, reflection: false }), 0.06).baseY).toBe(972)
   })
 })

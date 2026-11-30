@@ -21,6 +21,8 @@ export interface LookBars {
   reflection: boolean
   /** Tallest bar as a fraction of the canvas height (title-bar clearance still wins). */
   height: number
+  /** Bar baseline as a fraction of the canvas height (0.74 = original spot with reflection). */
+  position: number
 }
 
 export interface LookColors {
@@ -113,6 +115,7 @@ export const LOOK_LIMITS = {
   barWidth: { min: 0.2, max: 1, step: 0.01 },
   barSpacing: { min: 0, max: 12, step: 1 },
   height: { min: 0.3, max: 0.85, step: 0.01 },
+  position: { min: 0.6, max: 0.92, step: 0.01 },
   backgroundIntensity: { min: 0, max: 1, step: 0.01 },
   glowStrength: { min: 0, max: 1, step: 0.01 },
   particleAmount: { min: 0, max: 2, step: 0.05 },
@@ -129,7 +132,7 @@ export const LOOK_LIMITS = {
 } as const
 
 export const DEFAULT_LOOK: Look = {
-  bars: { barCount: 64, barWidth: 0.72, barSpacing: 2, roundedBars: true, mirror: false, reflection: true, height: 0.7 },
+  bars: { barCount: 64, barWidth: 0.72, barSpacing: 2, roundedBars: true, mirror: false, reflection: true, height: 0.7, position: 0.74 },
   colors: { mode: 'neon', customStops: ['#00F0FF', '#B44CFF'], backgroundIntensity: 0 },
   effects: {
     glow: true,
@@ -186,7 +189,8 @@ export function validateLook(input: unknown, base: Look = DEFAULT_LOOK): Look {
       roundedBars: bool(b.roundedBars, base.bars.roundedBars),
       mirror: bool(b.mirror, base.bars.mirror),
       reflection: bool(b.reflection, base.bars.reflection),
-      height: num(b.height, base.bars.height, L.height.min, L.height.max)
+      height: num(b.height, base.bars.height, L.height.min, L.height.max),
+      position: num(b.position, base.bars.position, L.position.min, L.position.max)
     },
     colors: {
       mode: oneOf<ColorMode>(c.mode, base.colors.mode, COLOR_MODES),

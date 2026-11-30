@@ -247,6 +247,11 @@ describe('schema v4 migration', () => {
     for (const k of ['visualizer', 'colors', 'lyrics']) expect(s).not.toHaveProperty(k)
   })
 
+  it('keeps the old baseline per reflection setting when migrating', () => {
+    expect(validateSettings({ version: 3, visualizer: { reflection: true } }).look.bars.position).toBe(0.74)
+    expect(validateSettings({ version: 3, visualizer: { reflection: false } }).look.bars.position).toBe(0.9)
+  })
+
   it('fresh profile starts on Classic', () => {
     const s = validateSettings({})
     expect(s.presets).toEqual({ activeId: 'builtin:classic', user: [] })

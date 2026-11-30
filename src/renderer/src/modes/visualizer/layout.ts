@@ -40,7 +40,7 @@ export function computeBarLayout(w: number, h: number, bars: LookBars, beatZoom:
   const pad = (slot - barW) * 0.5
   const capH = Math.max(2, Math.min(4, Math.round(barW * 0.3)))
 
-  const baseY = Math.round(h * (bars.reflection ? 0.8 : 0.9))
+  const baseY = Math.round(h * bars.position)
   // The tallest bar, its peak cap and the bass zoom (scaled around the baseline) must all
   // stay below the clearance: in fullscreen the title bar floats over the top of the stage.
   const clearance = Math.max(TOP_CLEARANCE, Math.round(h * 0.08))

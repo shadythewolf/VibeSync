@@ -43,7 +43,7 @@ function builtin(id: string, name: string, o: LookOverrides): Preset {
 export const BUILTIN_PRESETS: readonly Preset[] = [
   builtin('classic', 'Classic', {}),
   builtin('minimal', 'Minimal', {
-    bars: { barCount: 96, barWidth: 0.5, barSpacing: 1, roundedBars: false, reflection: false },
+    bars: { barCount: 96, barWidth: 0.5, barSpacing: 1, roundedBars: false, reflection: false, position: 0.9 },
     effects: { glow: false, particles: false, showWaveform: false, beatZoom: 0 },
     colors: { mode: 'cyanPurple', backgroundIntensity: 0 },
     overlay: { showNextTrack: false, uiScale: 0.9 }

@@ -84,6 +84,7 @@ export class VisualizerRenderer implements ModeRenderer {
   private cachedBarWidth = -1
   private cachedBarSpacing = -1
   private cachedHeight = -1
+  private cachedPosition = -1
   private cachedBeatZoom = -1
   /** Look values read outside draw(): set once per frame from the cached view. */
   private beatZoom = 0.06
@@ -237,6 +238,7 @@ export class VisualizerRenderer implements ModeRenderer {
       this.cachedBarWidth === vs.barWidth &&
       this.cachedBarSpacing === vs.barSpacing &&
       this.cachedHeight === vs.height &&
+      this.cachedPosition === vs.position &&
       this.cachedBeatZoom === vs.beatZoom
     ) {
       return
@@ -249,6 +251,7 @@ export class VisualizerRenderer implements ModeRenderer {
     this.cachedBarWidth = vs.barWidth
     this.cachedBarSpacing = vs.barSpacing
     this.cachedHeight = vs.height
+    this.cachedPosition = vs.position
     this.cachedBeatZoom = vs.beatZoom
 
     const w = this.width
