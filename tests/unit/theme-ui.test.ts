@@ -108,3 +108,16 @@ describe('album artwork menu contrast', () => {
     expect(customVars['--accent']).toBe('#07152A')
   })
 })
+
+describe('custom colours', () => {
+  it('custom mode uses all custom stops', () => {
+    const theme = resolveThemeImmediate({
+      colors: { mode: 'custom', customStops: ['#FF0000', '#00FF00', '#0000FF'], backgroundIntensity: 0 },
+      effects: DEFAULT_SETTINGS.look.effects
+    })
+    expect(theme.stops).toHaveLength(3)
+    expect(theme.stops[0]).toBe('#FF0000')
+    expect(theme.primary).toBe('#FF0000')
+    expect(theme.secondary).toBe('#0000FF')
+  })
+})

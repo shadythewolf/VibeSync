@@ -59,6 +59,7 @@ const CLIP_THRESHOLD = 0.99
 const CLIP_HOLD_MS = 400
 
 /** Bar peak markers fall at this many full-scale units per second once the hold expires. */
+/** Fallback peak fall speed when the Look value is unusable. */
 const BAR_PEAK_FALL_PER_S = 1.2
 
 /** Band energies: attack retains this fraction of the gap per 60 fps frame. */
@@ -451,7 +452,7 @@ export class AudioEngine implements IAudioEngine {
     const fall = decay * dt60
     const peakHold = motion.peakHold
     const holdMs = Number.isFinite(motion.peakHoldMs) && motion.peakHoldMs >= 0 ? motion.peakHoldMs : 0
-    const peakFall = BAR_PEAK_FALL_PER_S * dt
+    const peakFall = (Number.isFinite(motion.peakFallSpeed) && motion.peakFallSpeed > 0 ? motion.peakFallSpeed : BAR_PEAK_FALL_PER_S) * dt
     const peakTimes = this.peakTimes
     for (let i = 0; i < bars.length; i++) {
       const t = targets[i]

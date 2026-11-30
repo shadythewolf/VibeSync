@@ -8,7 +8,7 @@
  *      from frame.peaks, a cached vertical sheen (source-atop), the
  *      reflection (self drawImage flipped + cached destination-out fade), the waveform and
  *      the particle pool
- *   3. composite: the bar layer is drawn with a bass-driven zoom (1.0 - 1.06) around the
+ *   3. composite: the bar layer is drawn with a bass-driven zoom (1.0 - 1 + beatZoom) around the
  *      baseline; when glow is on the layer is downsampled to 1/4 resolution with a blur
  *      filter and composited behind the opaque bars with 'lighter' so bloom cannot wash
  *      out their colours (alpha scaled by theme.glowStrength)
@@ -33,6 +33,7 @@ function visualizerView(look: Look): VisualizerSettings {
   }
   return v
 }
+import { computeBarLayout, type BarLayout } from './layout'
 import { ParticleSystem } from './particles'
 
 /** Bar layer -> glow layer downscale factor. */
@@ -42,33 +43,11 @@ const GLOW_COMPOSITE_FILTER = 'blur(3px)'
 const GLOW_SPRITE_SIZE = 256
 /** Number of pre-rendered background glow colours along the palette. */
 const GLOW_BUCKETS = 24
-const MAX_ZOOM = 1.06
-/** Tallest bar as a fraction of the canvas height. */
-const BAR_AREA = 0.7
-/** Empty space kept above the tallest possible bar (title bar is 40 px in fullscreen). */
-const TOP_CLEARANCE = 64
-const PARTICLE_CAPACITY = 240
+const PARTICLE_CAPACITY = 480
 /** Longest dt (s) we integrate; anything longer is a hitch/resume and is clamped. */
 const MAX_DT = 0.1
 
-interface Layout {
-  /** y of the bar baseline (CSS px). */
-  baseY: number
-  /** y of the tallest possible bar top. */
-  top: number
-  maxBarH: number
-  /** Height of the reflection below the baseline (0 when off). */
-  reflH: number
-  /** Width of one bar slot; when mirrored, half the canvas is divided by barCount. */
-  slot: number
-  /** Space reserved for the maximum horizontal bass zoom. */
-  inset: number
-  barW: number
-  /** Left padding inside a slot so the bar is centred. */
-  pad: number
-  /** Peak-cap height. */
-  capH: number
-}
+type Layout = BarLayout
 
 function clamp01(v: number): number {
   return v <= 0 || v !== v ? 0 : v >= 1 ? 1 : v
@@ -104,6 +83,12 @@ export class VisualizerRenderer implements ModeRenderer {
   private cachedReflection = false
   private cachedBarWidth = -1
   private cachedBarSpacing = -1
+  private cachedHeight = -1
+  private cachedBeatZoom = -1
+  /** Look values read outside draw(): set once per frame from the cached view. */
+  private beatZoom = 0.06
+  private particleAmount = 1
+  private particleSize = 1
 
   private readonly layout: Layout = { baseY: 0, top: 0, maxBarH: 0, reflH: 0, inset: 0, slot: 1, barW: 1, pad: 0, capH: 2 }
   private sheen: CanvasGradient | null = null
@@ -173,6 +158,9 @@ export class VisualizerRenderer implements ModeRenderer {
     if (this.width < 2 || this.height < 2) return
 
     const vs = visualizerView(settings.look)
+    this.beatZoom = vs.beatZoom
+    this.particleAmount = vs.particleAmount
+    this.particleSize = vs.particleSize
     const n = frame.bars.length
     this.ensureLayout(theme, vs, n)
     this.ensureGlowSprites(theme)
@@ -229,7 +217,7 @@ export class VisualizerRenderer implements ModeRenderer {
     const bTarget = hasSignal ? clamp01(frame.bassImpact) : 0
     this.bass += (bTarget - this.bass) * approach(bTarget > this.bass ? 30 : 7, dt)
     if (this.bass < 0.001) this.bass = 0
-    this.zoom = 1 + (MAX_ZOOM - 1) * Math.pow(this.bass, 1.3) * this.idleFade
+    this.zoom = 1 + this.beatZoom * Math.pow(this.bass, 1.3) * this.idleFade
 
     // Slow deterministic breathing for the idle state (from the frame clock, not random).
     this.breathe = 0.5 + 0.5 * Math.sin(frame.time * 0.0016)
@@ -247,7 +235,9 @@ export class VisualizerRenderer implements ModeRenderer {
       this.cachedMirror === vs.mirror &&
       this.cachedReflection === vs.reflection &&
       this.cachedBarWidth === vs.barWidth &&
-      this.cachedBarSpacing === vs.barSpacing
+      this.cachedBarSpacing === vs.barSpacing &&
+      this.cachedHeight === vs.height &&
+      this.cachedBeatZoom === vs.beatZoom
     ) {
       return
     }
@@ -258,26 +248,13 @@ export class VisualizerRenderer implements ModeRenderer {
     this.cachedReflection = vs.reflection
     this.cachedBarWidth = vs.barWidth
     this.cachedBarSpacing = vs.barSpacing
+    this.cachedHeight = vs.height
+    this.cachedBeatZoom = vs.beatZoom
 
     const w = this.width
     const h = this.height
     const L = this.layout
-    L.inset=(w-w/MAX_ZOOM)*0.5+Math.min(4,w*0.01)
-    const usableWidth=Math.max(1,w-2*L.inset)
-    const span = vs.mirror ? usableWidth * 0.5 : usableWidth
-    L.slot = n > 0 ? span / n : span
-    L.barW = Math.max(1, L.slot * vs.barWidth - vs.barSpacing)
-    L.pad = (L.slot - L.barW) * 0.5
-    L.capH = Math.max(2, Math.min(4, Math.round(L.barW * 0.3)))
-
-    L.baseY = Math.round(h * (vs.reflection ? 0.8 : 0.9))
-    // The tallest bar, its peak cap and the bass zoom (scaled around the baseline) must all
-    // stay below TOP_CLEARANCE: in fullscreen the title bar floats over the top of the stage.
-    const clearance = Math.max(TOP_CLEARANCE, Math.round(h * 0.08))
-    const fit = Math.floor((L.baseY - clearance) / MAX_ZOOM) - L.capH - 2
-    L.maxBarH = Math.max(1, Math.min(Math.round(h * BAR_AREA), fit))
-    L.top = L.baseY - L.maxBarH
-    L.reflH = vs.reflection ? Math.max(0, Math.min(h - L.baseY, Math.round(L.maxBarH * 0.45))) : 0
+    Object.assign(L, computeBarLayout(w, h, vs, vs.beatZoom, n))
 
     const b = this.barCtx
     // Vertical sheen: hot tips, grounded base (applied with source-atop over the bars).
@@ -568,6 +545,7 @@ export class VisualizerRenderer implements ModeRenderer {
       this.spawnAcc -= 1
       toSpawn++
     }
+    toSpawn = Math.round(toSpawn * this.particleAmount)
     if (toSpawn === 0) return
 
     const L = this.layout
@@ -603,7 +581,7 @@ export class VisualizerRenderer implements ModeRenderer {
       const vx = (Math.random() - 0.5) * 90 * s
       const vy = -(50 + Math.random() * 130) * s * (0.6 + 0.9 * energy)
       const life = 0.8 + Math.random() * 1.1
-      const size = (1.3 + Math.random() * 2.2) * Math.max(0.8, s)
+      const size = (1.3 + Math.random() * 2.2) * Math.max(0.8, s) * this.particleSize
       particles.spawn(x, y, vx, vy, life, size, hue)
     }
   }

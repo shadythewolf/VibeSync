@@ -147,6 +147,20 @@ describe('AudioEngine', () => {
     for (let i = 0; i < f.bars.length; i++) expect(f.peaks[i]).toBe(f.bars[i])
   })
 
+  it('peakFallSpeed controls how fast peak markers fall', () => {
+    const peakAfterSilence = (speed: number): number => {
+      const h = makeHarness((s) => {
+        s.look.motion.peakHoldMs = 0
+        s.look.motion.peakFallSpeed = speed
+      })
+      h.run([{ hz: 100, amp: 0.8 }], 30)
+      const i = nearestBar(h.engine.frame.barFrequencies, 100)
+      h.run(null, 30)
+      return h.engine.frame.peaks[i]
+    }
+    expect(peakAfterSilence(4)).toBeLessThan(peakAfterSilence(0.2))
+  })
+
   it('fills the waveforms with the latest samples (mono duplicates L/R)', () => {
     const h = makeHarness()
     h.run([{ hz: 440, amp: 0.5 }], 10)
