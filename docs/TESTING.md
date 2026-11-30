@@ -4,7 +4,7 @@
 
 `npm run typecheck`, `npm run test:unit` and `npm run build`.
 
-Unit tests (`tests/unit`) cover the audio algorithms, the capture protocol, settings validation and migration, artwork palettes, bridge metadata and the queue, lyrics fallback and cache, bridge transport and reconnection, and the Spicetify bridge installer. Migration tests use setting names from the original app to verify that older profiles are normalized safely.
+Unit tests (`tests/unit`) cover the audio algorithms, the Look schema, presets, the v3 → v4 settings migration, look files, the bar layout, the capture protocol, settings validation and migration, artwork palettes, bridge metadata and the queue, lyrics fallback and cache, bridge transport and reconnection, and the Spicetify bridge installer. Migration tests use setting names from the original app to verify that older profiles are normalized safely.
 
 `bridgeRecoveryTransport.test.ts` runs the real bridge extension and services over a local WebSocket while never executing Spotify page timers. It simulates six minutes of snapshots, pause/resume, song and queue changes, then a forced abnormal disconnect and immediate reconnect. Other unit checks cover stale snapshots despite healthy pongs, failing player getters, handshake timeouts and focus recovery.
 
@@ -28,4 +28,4 @@ On Linux, test both the .deb and `install-linux.sh` on a current Ubuntu.
 
 ## UI test IDs
 
-`app-root` has `data-mode=visualizer`. `settings-button` and `settings-close` control the settings panel. `lyrics-enabled`, `spotify-show-next` and `bridge-install` are in the Spotify tab. `spotify-next-track`, `viz-track`, `viz-progress` and `lyrics` identify the visible readouts.
+`app-root` has `data-mode=visualizer`. `settings-button` and `settings-close` control the settings panel. The Look tab has `preset-select`, `preset-modified`, `preset-save`, `preset-save-as`, `preset-name-input`, `preset-menu` (with `preset-rename`, `preset-duplicate`, `preset-revert`, `preset-delete`, `preset-export`, `preset-import`) and the section switches `look-section-<bars|colors|effects|motion|overlay|lyrics>`. `spotify-show-next` is in Look › Overlay, `lyrics-enabled` in Look › Lyrics, and `bridge-install` in the Spotify tab. `spotify-next-track`, `viz-track`, `viz-progress` and `lyrics` identify the visible readouts.

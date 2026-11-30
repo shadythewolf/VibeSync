@@ -10,6 +10,8 @@ VibeSync is a fork of [VibeDeck](https://github.com/dhanush-the-versatile/VibeDe
 
 - Reacts to any audio app: Spotify, browsers, games, video players
 - Album artwork colors for the visualizer
+- Make it your own: bars, colors (up to five custom), effects, motion, overlay and lyrics are all adjustable in Settings › Look
+- Look presets: five built-in styles, save your own, switch with `P`, and share them as files
 - Current song with all artists, playback progress and an Up next preview
 - Synchronized lyrics from Spotify, with [LRCLIB](https://lrclib.net) as fallback
 - Fullscreen, always on top, tray mode and keeping the screen awake while it has focus

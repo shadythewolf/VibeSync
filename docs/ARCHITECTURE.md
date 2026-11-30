@@ -1,6 +1,6 @@
 # Architecture
 
-Electron's main process owns audio capture, the local Spotify bridge, lyrics providers, settings and window state. React renders the shell and a single canvas visualizer. `src/shared` defines IPC, settings validation, types and the helper protocol.
+Electron's main process owns audio capture, the local Spotify bridge, lyrics providers, settings and window state. React renders the shell and a single canvas visualizer. `src/shared` defines IPC, settings validation, types and the helper protocol. Settings (schema v4) split into app settings and a `look` (everything visible, see `src/shared/look.ts`); `presets` holds the user's saved looks next to the built-ins in `src/shared/presets.ts`. Pre-v4 profiles are migrated on load and keep their look as the preset "My setup".
 
 Main process: `src/main`. Renderer: `src/renderer/src`. API and contracts: `src/shared` and `src/preload`. Build configuration: `electron.vite.config.ts` and `electron-builder.yml`.
 

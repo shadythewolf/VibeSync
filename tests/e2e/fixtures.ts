@@ -27,7 +27,7 @@ export const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
 export const MAIN_ENTRY = path.join(PROJECT_ROOT, 'out', 'main', 'index.js')
 
 export const VISUAL_MODES: readonly VisualMode[] = ['visualizer']
-export const SETTINGS_TABS = ['general', 'audio', 'visualizer', 'colors', 'spotify', 'shortcuts', 'about'] as const
+export const SETTINGS_TABS = ['look', 'general', 'audio', 'spotify', 'shortcuts', 'about'] as const
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]
 export const CAPTURE_STATES: readonly CaptureState[] = ['idle', 'starting', 'connected', 'reconnecting', 'error']
 /** Visible badge text per state - mirrors STATUS_TEXT in src/renderer/src/components/AudioStatusBadge.tsx. */
@@ -201,6 +201,12 @@ export async function openSettingsTab(page: Page, tab: SettingsTabId): Promise<v
   }
   await page.getByTestId(`settings-tab-${tab}`).press('Enter')
   await expect(panel).toHaveAttribute('data-tab', tab)
+}
+
+/** Open Settings › Look and show one of its sections. */
+export async function openLookSection(page: Page, section: 'bars' | 'colors' | 'effects' | 'motion' | 'overlay' | 'lyrics'): Promise<void> {
+  await openSettingsTab(page, 'look')
+  await page.getByTestId(`look-section-${section}`).click()
 }
 
 /** Fullscreen state of the main BrowserWindow, read in the Electron main process. */
