@@ -29,7 +29,8 @@ import { applyThemeCssVars } from './utils/theme'
 /** Fullscreen: the floating title bar hides after this long without pointer movement. */
 const FULLSCREEN_BAR_IDLE_MS = 2500
 /** Auto-hide overlay (Visualizer mode / fullscreen) after this long without pointer movement. */
-const AUTO_HIDE_IDLE_MS = 3000
+const CURSOR_IDLE_MS = 3000
+const CURSOR_EVENTS = ['mousemove', 'mousedown', 'wheel', 'pointerdown'] as const
 /** Elements that keep the chrome visible while hovered. */
 const HOLD_SELECTOR = '.titlebar:hover, .audio-banner:hover, .toasts:hover'
 const COLOR_MODE_TOAST_ID = 9002
@@ -76,39 +77,49 @@ function usePointerActivity(enabled: boolean, idleMs: number): boolean {
   return active
 }
 
-/** Hides the overlay chrome after `idleMs` without pointer movement; any movement reveals it. */
-function useAutoHideUi(enabled: boolean, idleMs: number): void {
+/** Hides the mouse cursor after `idleMs` without pointer activity; any movement shows it again. */
+function useAutoHideCursor(enabled: boolean, idleMs: number): void {
   useEffect(() => {
     if (!enabled) return
+    const root = document.documentElement
     let timer: ReturnType<typeof setTimeout> | null = null
-    let autoHidden = false
+    let hidden = false
+    let lastActivity = 0
+    let lastX = Number.NaN
+    let lastY = Number.NaN
     const hide = (): void => {
-      timer = null
-      if (document.querySelector(HOLD_SELECTOR)) {
-        timer = setTimeout(hide, idleMs)
+      // Re-arm instead of clearing/re-setting a timeout on every mouse move.
+      const left = lastActivity + idleMs - performance.now()
+      if (left > 0) {
+        timer = setTimeout(hide, left)
         return
       }
-      autoHidden = true
-      useUiStore.getState().setUiHidden(true)
+      timer = null
+      hidden = true
+      root.classList.add('cursor-hidden')
+      // Chromium (notably on Wayland) only redraws the cursor on the next pointer event.
+      if (Number.isFinite(lastX)) getApi()?.window.refreshCursor(lastX, lastY)
     }
-    const arm = (): void => {
-      if (timer !== null) clearTimeout(timer)
-      timer = setTimeout(hide, idleMs)
-    }
-    const onActivity = (): void => {
-      const ui = useUiStore.getState()
-      if (ui.uiHidden) {
-        autoHidden = false
-        ui.setUiHidden(false)
+    const onActivity = (e?: Event): void => {
+      if (e instanceof MouseEvent && e.type === 'mousemove') {
+        // Same-position moves (our own refresh, compositor noise) are not activity.
+        if (e.clientX === lastX && e.clientY === lastY) return
+        lastX = e.clientX
+        lastY = e.clientY
       }
-      arm()
+      lastActivity = performance.now()
+      if (hidden) {
+        hidden = false
+        root.classList.remove('cursor-hidden')
+      }
+      if (timer === null) timer = setTimeout(hide, idleMs)
     }
-    for (const ev of ACTIVITY_EVENTS) window.addEventListener(ev, onActivity, { passive: true })
-    arm()
+    for (const ev of CURSOR_EVENTS) window.addEventListener(ev, onActivity, { passive: true })
+    onActivity()
     return () => {
-      for (const ev of ACTIVITY_EVENTS) window.removeEventListener(ev, onActivity)
+      for (const ev of CURSOR_EVENTS) window.removeEventListener(ev, onActivity)
       if (timer !== null) clearTimeout(timer)
-      if (autoHidden) useUiStore.getState().setUiHidden(false)
+      root.classList.remove('cursor-hidden')
     }
   }, [enabled, idleMs])
 }
@@ -216,7 +227,6 @@ export function App(): ReactElement {
   const fatalError = useUiStore((s) => s.fatalError)
   const look = useSettingsStore((s) => s.settings.look)
   const artworkPalette = useTrackStore((s) => s.artworkPalette)
-  const autoHideUi = useSettingsStore((s) => s.settings.look.overlay.autoHideUi)
 
   // Theme accent -> CSS variables for the whole chrome.
   useLayoutEffect(() => {
@@ -226,7 +236,8 @@ export function App(): ReactElement {
   useGlobalShortcuts()
 
   const barVisible = usePointerActivity(fullscreen, FULLSCREEN_BAR_IDLE_MS)
-  useAutoHideUi(autoHideUi && (mode === 'visualizer' || fullscreen) && !settingsOpen && !firstRunOpen, AUTO_HIDE_IDLE_MS)
+  // The cursor hides itself when idle, except while a dialog that needs the mouse is open.
+  useAutoHideCursor(!settingsOpen && !firstRunOpen, CURSOR_IDLE_MS)
 
   // Never leave the UI hidden while a dialog needs attention.
   useEffect(() => {

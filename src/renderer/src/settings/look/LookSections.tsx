@@ -181,7 +181,7 @@ export function OverlaySection(): ReactElement {
     <>
       <SettingsGroup title="Song">
         <LookToggle section="overlay" field="showTrackInfo" label="Song details" description="Title, artists and album along the bottom." />
-        <SettingRow label="Position" stack disabled={!o.showTrackInfo}>
+        <SettingRow label="Position" description="While lyrics are showing, centered details move to the left so they never cover the lyrics." stack disabled={!o.showTrackInfo}>
           <SegmentedControl<TrackInfoPosition>
             label="Song details position"
             value={o.trackInfoPosition}
@@ -206,8 +206,7 @@ export function OverlaySection(): ReactElement {
         </SettingRow>
         <LookSlider section="overlay" field="uiScale" limit="uiScale" label="Size" format={formatPercent} description="Scales song details, Up next, the FPS counter and lyrics." />
       </SettingsGroup>
-      <SettingsGroup title="Behaviour">
-        <LookToggle section="overlay" field="autoHideUi" label="Auto-hide overlay" description="Fade the title bar and song details after a few idle seconds." />
+      <SettingsGroup title="Extras">
         <LookToggle section="overlay" field="showFps" label="FPS counter" description="A small frame-rate counter in the corner." />
       </SettingsGroup>
     </>

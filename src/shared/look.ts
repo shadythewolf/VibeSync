@@ -60,7 +60,6 @@ export interface LookMotion {
 }
 
 export interface LookOverlay {
-  autoHideUi: boolean
   showFps: boolean
   showAlbumArt: boolean
   showNextTrack: boolean
@@ -145,7 +144,6 @@ export const DEFAULT_LOOK: Look = {
   },
   motion: { smoothing: 0.6, decay: 0.22, peakHold: true, peakHoldMs: 700, peakFallSpeed: 1.2 },
   overlay: {
-    autoHideUi: true,
     showFps: false,
     showAlbumArt: true,
     showNextTrack: true,
@@ -214,7 +212,6 @@ export function validateLook(input: unknown, base: Look = DEFAULT_LOOK): Look {
       peakFallSpeed: num(m.peakFallSpeed, base.motion.peakFallSpeed, L.peakFallSpeed.min, L.peakFallSpeed.max)
     },
     overlay: {
-      autoHideUi: bool(o.autoHideUi, base.overlay.autoHideUi),
       showFps: bool(o.showFps, base.overlay.showFps),
       showAlbumArt: bool(o.showAlbumArt, base.overlay.showAlbumArt),
       showNextTrack: bool(o.showNextTrack, base.overlay.showNextTrack),

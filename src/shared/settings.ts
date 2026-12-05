@@ -235,7 +235,7 @@ function legacyLook(src: Record<string, unknown>, base: Look): Look {
       },
       effects: { glow: v.glow, glowStrength: c.glowStrength, showWaveform: v.showWaveform, particles: v.particles },
       motion: { smoothing: a.smoothing, decay: a.decay, peakHold: a.peakHold, peakHoldMs: a.peakHoldMs },
-      overlay: { autoHideUi: g.autoHideUi, showFps: v.showFps, showAlbumArt: v.showAlbumArt, showNextTrack: sp.showNextTrack },
+      overlay: { showFps: v.showFps, showAlbumArt: v.showAlbumArt, showNextTrack: sp.showNextTrack },
       lyrics: { enabled: ly.enabled, fontSize: ly.fontSize, lineGap: ly.lineGap, opacity: ly.opacity, showContext: ly.showContext }
     },
     base

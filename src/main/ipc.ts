@@ -272,6 +272,13 @@ export function registerIpc(services: IpcServices): void {
     const win = targetWindow(event)
     if (win && senderWindow(event)) win.close()
   })
+  ipcMain.on(IPC.windowRefreshCursor, (event, x: unknown, y: unknown) => {
+    const win = targetWindow(event)
+    if (!win || !senderWindow(event)) return
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return
+    // A synthetic move at the same spot makes Chromium apply the new CSS cursor (e.g. hide it) now.
+    win.webContents.sendInputEvent({ type: 'mouseMove', x: Math.round(x), y: Math.round(y) })
+  })
   ipcMain.handle(IPC.windowSetFullscreen, (event, fullscreen: unknown) => {
     const win = requireTrusted(event, IPC.windowSetFullscreen)
     if (typeof fullscreen !== 'boolean') throw new TypeError('fullscreen must be a boolean')

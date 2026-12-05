@@ -217,7 +217,6 @@ describe('mergeSettings', () => {
 describe('schema v4 migration', () => {
   const tunedV3 = {
     version: 3,
-    general: { autoHideUi: false },
     audio: { decay: 0.5 },
     visualizer: { barCount: 100, mirror: true, fpsLimit: 120 },
     colors: { mode: 'custom', primary: '#112233', secondary: '#445566', glowStrength: 0.3 },
@@ -233,7 +232,6 @@ describe('schema v4 migration', () => {
     expect(s.look.colors.customStops).toEqual(['#112233', '#445566'])
     expect(s.look.effects.glowStrength).toBe(0.3)
     expect(s.look.motion.decay).toBe(0.5)
-    expect(s.look.overlay.autoHideUi).toBe(false)
     expect(s.look.overlay.showNextTrack).toBe(false)
     expect(s.look.lyrics.enabled).toBe(false)
     expect(s.look.lyrics.fontSize).toBe(40)
