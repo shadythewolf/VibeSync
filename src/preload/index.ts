@@ -89,6 +89,7 @@ const api: VibeDeckApi = {
     minimize: () => ipcRenderer.send(IPC.windowMinimize),
     toggleMaximize: () => ipcRenderer.send(IPC.windowToggleMaximize),
     close: () => ipcRenderer.send(IPC.windowClose),
+    refreshCursor: (x: number, y: number) => ipcRenderer.send(IPC.windowRefreshCursor, x, y),
     setFullscreen: (fullscreen: boolean) => ipcRenderer.invoke(IPC.windowSetFullscreen, fullscreen) as Promise<void>,
     toggleFullscreen: () => ipcRenderer.invoke(IPC.windowToggleFullscreen) as Promise<boolean>,
     getState: () => ipcRenderer.invoke(IPC.windowGetState) as Promise<WindowState>,

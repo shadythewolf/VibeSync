@@ -38,8 +38,6 @@ function visualizerView(look: Look): VisualizerSettings {
 
 /** Bar layer -> glow layer downscale factor. */
 const GLOW_DOWNSCALE = 4
-/** Blur applied when compositing the (already blurred) low-res glow back at full size. */
-const GLOW_COMPOSITE_FILTER = 'blur(3px)'
 const GLOW_SPRITE_SIZE = 256
 /** Number of pre-rendered background glow colours along the palette. */
 const GLOW_BUCKETS = 24
@@ -616,7 +614,9 @@ export class VisualizerRenderer implements ModeRenderer {
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
       ctx.globalAlpha = alpha > 1 ? 1 : alpha
-      ctx.filter = GLOW_COMPOSITE_FILTER
+      // No full-resolution filter here: the glow is already blurred at 1/GLOW_DOWNSCALE size and the
+      // smoothed upscale softens it further; an extra full-screen blur cost a filter pass per frame.
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(this.glowCanvas, 0, 0, w, h)
       ctx.restore()
     }

@@ -68,6 +68,7 @@ export const IPC = {
   windowMinimize: 'window:minimize',
   windowToggleMaximize: 'window:toggle-maximize',
   windowClose: 'window:close',
+  windowRefreshCursor: 'window:refresh-cursor',
   windowSetFullscreen: 'window:set-fullscreen',
   windowToggleFullscreen: 'window:toggle-fullscreen',
   windowGetState: 'window:get-state',
@@ -157,6 +158,8 @@ export interface VibeDeckApi {
     minimize(): void
     toggleMaximize(): void
     close(): void
+    /** Re-applies the CSS cursor without real movement (Chromium only updates it on pointer events). */
+    refreshCursor(x: number, y: number): void
     setFullscreen(fullscreen: boolean): Promise<void>
     toggleFullscreen(): Promise<boolean>
     getState(): Promise<WindowState>

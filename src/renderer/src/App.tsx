@@ -83,14 +83,36 @@ function useAutoHideCursor(enabled: boolean, idleMs: number): void {
     if (!enabled) return
     const root = document.documentElement
     let timer: ReturnType<typeof setTimeout> | null = null
+    let hidden = false
+    let lastActivity = 0
+    let lastX = Number.NaN
+    let lastY = Number.NaN
     const hide = (): void => {
+      // Re-arm instead of clearing/re-setting a timeout on every mouse move.
+      const left = lastActivity + idleMs - performance.now()
+      if (left > 0) {
+        timer = setTimeout(hide, left)
+        return
+      }
       timer = null
+      hidden = true
       root.classList.add('cursor-hidden')
+      // Chromium (notably on Wayland) only redraws the cursor on the next pointer event.
+      if (Number.isFinite(lastX)) getApi()?.window.refreshCursor(lastX, lastY)
     }
-    const onActivity = (): void => {
-      root.classList.remove('cursor-hidden')
-      if (timer !== null) clearTimeout(timer)
-      timer = setTimeout(hide, idleMs)
+    const onActivity = (e?: Event): void => {
+      if (e instanceof MouseEvent && e.type === 'mousemove') {
+        // Same-position moves (our own refresh, compositor noise) are not activity.
+        if (e.clientX === lastX && e.clientY === lastY) return
+        lastX = e.clientX
+        lastY = e.clientY
+      }
+      lastActivity = performance.now()
+      if (hidden) {
+        hidden = false
+        root.classList.remove('cursor-hidden')
+      }
+      if (timer === null) timer = setTimeout(hide, idleMs)
     }
     for (const ev of CURSOR_EVENTS) window.addEventListener(ev, onActivity, { passive: true })
     onActivity()
