@@ -83,7 +83,8 @@ const api: VibeDeckApi = {
     getQueue: () => ipcRenderer.invoke(IPC.spotifyQueueGet) as Promise<SpotifyQueueState>,
     onQueue: (cb) => on<SpotifyQueueState>(IPC.spotifyQueueChanged, cb),
     getBridgeStatus: () => ipcRenderer.invoke(IPC.spotifyBridgeStatus) as Promise<BridgeSetupStatus>,
-    installBridge: () => ipcRenderer.invoke(IPC.spotifyInstallBridge) as Promise<BridgeInstallResult>
+    installBridge: () => ipcRenderer.invoke(IPC.spotifyInstallBridge) as Promise<BridgeInstallResult>,
+    isRunning: () => ipcRenderer.invoke(IPC.spotifyRunning) as Promise<boolean | null>
   },
   window: {
     minimize: () => ipcRenderer.send(IPC.windowMinimize),

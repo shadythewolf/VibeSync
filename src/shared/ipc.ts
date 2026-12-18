@@ -63,6 +63,7 @@ export const IPC = {
   // Spicetify bridge setup (invoke)
   spotifyBridgeStatus: 'spotify:bridge-status',
   spotifyInstallBridge: 'spotify:install-bridge',
+  spotifyRunning: 'spotify:running',
 
   // window
   windowMinimize: 'window:minimize',
@@ -153,6 +154,8 @@ export interface VibeDeckApi {
     getBridgeStatus(): Promise<BridgeSetupStatus>
     /** Copies the bundled bridge into Spicetify, enables it and runs spicetify apply. */
     installBridge(): Promise<BridgeInstallResult>
+    /** Linux: whether a Spotify process runs; null where unsupported (Windows uses the media session). */
+    isRunning(): Promise<boolean | null>
   }
   window: {
     minimize(): void

@@ -13,6 +13,7 @@ import { CAPTURE_ENGINES, type CaptureEngine, type DeepPartial, type Settings } 
 import type { AppInfo, BrowserCaptureReport, LogLevel } from '../shared/types'
 import type { AudioService } from './audioService'
 import { getBridgeSetupStatus, installBridge } from './bridgeInstaller'
+import { isSpotifyRunning } from './spotifyProcess'
 import { isErrorCode } from './errors'
 import { NOT_A_LOOK, readLookFile, writeLookFile } from './lookFiles'
 import { cleanPresetName, validateLook } from '../shared/look'
@@ -258,6 +259,10 @@ export function registerIpc(services: IpcServices): void {
     requireTrusted(event, IPC.spotifyInstallBridge)
     log('info', 'Spicetify bridge install requested')
     return installBridge()
+  })
+  ipcMain.handle(IPC.spotifyRunning, (event) => {
+    requireTrusted(event, IPC.spotifyRunning)
+    return isSpotifyRunning()
   })
   // ----- window ------------------------------------------------------------
   ipcMain.on(IPC.windowMinimize, (event) => {

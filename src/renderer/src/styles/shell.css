@@ -283,8 +283,10 @@
   position: absolute;
   /* Sit below the title bar so it never covers the mode selector or window controls. */
   top: calc(var(--titlebar-h) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
+  /* Centred with margins: the vd-fade-up animation owns `transform`. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   z-index: 35;
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -354,8 +356,10 @@
 .update-banner {
   position: absolute;
   top: calc(var(--titlebar-h) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
+  /* Centred with margins: the vd-fade-up animation owns `transform`. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   z-index: 34;
   display: grid;
   grid-template-columns: auto 1fr auto;
