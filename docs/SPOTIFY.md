@@ -38,6 +38,8 @@ If the button reports an error, the same steps by hand:
 
 **Settings shows "Waiting for Spotify"**: Spotify Desktop must be open with the bridge applied. After a Spotify update, Spicetify's changes are removed; click **Update bridge** or run `spicetify backup apply`.
 
+**"Spotify is running without the VibeSync bridge"**: VibeSync shows this banner when Spotify has been open for 20 seconds and the bridge has not connected. Windows notices Spotify through the system media controls, Linux through its running `spotify` process. A Spotify update usually caused it. Click **Repair bridge**. If VibeSync is in the background, it also sends one system notification per launch.
+
 **No lyrics for a song**: not every song has synchronized lyrics. VibeSync tries Spotify first, then LRCLIB.
 
 **Lyrics slightly early or late**: adjust **Sync offset** under Settings › Spotify. Positive values show lyrics earlier.

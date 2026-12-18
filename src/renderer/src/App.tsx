@@ -16,6 +16,7 @@ import { FirstRunDialog } from './components/FirstRunDialog'
 import { TitleBar, toggleAlwaysOnTop, toggleFullscreen } from './components/TitleBar'
 import { Toasts } from './components/Toasts'
 import { UpdateBanner } from './components/UpdateBanner'
+import { BridgeMissingBanner } from './components/BridgeMissingBanner'
 import { MODE_COMPONENTS } from './modes'
 import { SettingsPanel } from './settings/SettingsPanel'
 import { getSettings, useSettingsStore } from './store/settingsStore'
@@ -277,6 +278,7 @@ export function App(): ReactElement {
         <Stage mode={mode} />
         <AudioErrorBanner />
         <UpdateBanner />
+        <BridgeMissingBanner />
         {settingsOpen ? <SettingsPanel /> : null}
         <Toasts />
         {firstRunOpen ? <FirstRunDialog /> : null}
